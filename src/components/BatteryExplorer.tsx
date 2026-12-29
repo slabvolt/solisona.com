@@ -1,0 +1,90 @@
+import { useState } from "react";
+import { SledDiagram } from "./SledDiagram";
+
+const SLEDS = [
+  {
+    id: "size13",
+    name: "Size 13 zinc-air",
+    summary: "Everyday replaceable cell. No charging downtime.",
+    chemistry: "Zinc-air, about 1.45 V down toward 0.9 V",
+    door: "Hinged door with air vents. The cell needs air after the tab comes off.",
+    dock: "Same 3-pin sled interface: BATT+, GND, SLED_ID",
+    note: "CAD assembled height with this sled is 36.60 mm.",
+  },
+  {
+    id: "size675",
+    name: "Size 675 zinc-air",
+    summary: "Larger replaceable cell for longer runtime.",
+    chemistry: "Zinc-air, same voltage window as Size 13",
+    door: "Hinged door with extra air vents for the larger cell.",
+    dock: "Same mechanical and electrical sled interface",
+    note: "CAD assembled height with this sled is 40.40 mm.",
+  },
+  {
+    id: "liion",
+    name: "Drop-in Li-ion",
+    summary: "Rechargeable module that swaps onto the same dock.",
+    chemistry: "Li-ion sled, 3.0 to 4.2 V, with charger and protection",
+    door: "Serviceable cap. Charge pads sit on the bottom dock.",
+    dock: "Same mechanical and electrical sled interface",
+    note: "Current CAD target is a 120 mAh pouch sled. Runtime is still an estimate, not a measurement.",
+  },
+] as const;
+
+export function BatteryExplorer() {
+  const [active, setActive] = useState<(typeof SLEDS)[number]["id"]>("size13");
+  const sled = SLEDS.find((item) => item.id === active) ?? SLEDS[0];
+
+  return (
+    <section className="section" id="power">
+      <div className="wrap">
+        <div className="section-head">
+          <p className="section-kicker">Modular power</p>
+          <h2>Three sleds. One shell. No glued battery.</h2>
+          <p className="muted">
+            The Rev A.2 shell docks a swappable sled on a keyed 3-pin interface. Swap the power
+            module and keep the DSP, radio, microphones, and RIC receiver. Zinc-air stays the first
+            path because the cells are sold everywhere hearing aids are sold.
+          </p>
+        </div>
+        <div className="sled-grid">
+          <div className="sled-tabs" role="tablist" aria-label="Battery sleds">
+            {SLEDS.map((item) => (
+              <button
+                key={item.id}
+                className="sled-tab"
+                role="tab"
+                aria-selected={item.id === active}
+                onClick={() => setActive(item.id)}
+              >
+                <strong>{item.name}</strong>
+                <span>{item.summary}</span>
+              </button>
+            ))}
+          </div>
+          <div className="glass panel">
+            <div className="sled-stage">
+              <SledDiagram id={sled.id} />
+            </div>
+            <p className="detail-title">{sled.name}</p>
+            <ul className="spec-list">
+              <li>
+                <strong>Chemistry</strong>
+                <span>{sled.chemistry}</span>
+              </li>
+              <li>
+                <strong>Service</strong>
+                <span>{sled.door}</span>
+              </li>
+              <li>
+                <strong>Interface</strong>
+                <span>{sled.dock}</span>
+              </li>
+            </ul>
+            <p className="muted">{sled.note}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
