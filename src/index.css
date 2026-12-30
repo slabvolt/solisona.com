@@ -678,6 +678,26 @@ canvas {
   padding: 18px 20px;
 }
 
+.honest a {
+  color: var(--accent-bright);
+}
+
+.clinic-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 22px;
+}
+
+.clinic-card {
+  padding: 22px;
+}
+
+.clinic-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+
 .safety-block {
   padding: 28px;
 }
@@ -736,6 +756,7 @@ canvas {
   .sled-grid,
   .arch-grid,
   .road-grid,
+  .clinic-grid,
   .pillars {
     grid-template-columns: 1fr;
   }

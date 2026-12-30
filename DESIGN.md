@@ -1,6 +1,6 @@
 # Solisona landing visual system
 
-Pinned by the landing brief and the reference composition. This surface uses the translucent teal hardware world, not the GitHub brand kit's orange Field-Series / Matte Carbon palette.
+Pinned by the landing brief and the reference composition. This surface uses the translucent smoky-teal hardware world on a deep matte charcoal canvas, in line with the GitHub brand kit.
 
 ## Ground
 

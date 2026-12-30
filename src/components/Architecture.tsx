@@ -5,7 +5,7 @@ const CHAIN = [
     id: "mics",
     title: "Dual mics",
     meta: "IM73A135",
-    body: "Each ear uses two analog MEMS microphones, front and rear, AC-coupled into the ADAU1787. Raw recording taps the signal after the 100 Hz high-pass, before beamforming.",
+    body: "Each ear uses two analog MEMS microphones, front and rear, AC-coupled into the ADAU1787. Raw recording taps the signal after the 100 Hz high-pass, before beamforming. Diagnostic WAV recording can also capture the post-MPO speaker feed alongside that raw mic tap.",
   },
   {
     id: "beam",
@@ -26,10 +26,22 @@ const CHAIN = [
     body: "A narrowband howl detector drops an adaptive notch when leakage from the receiver starts to whistle. The shell keeps the mic path and the RIC path apart.",
   },
   {
+    id: "comfort",
+    title: "Comfort DSP",
+    meta: "0x0008",
+    body: "Comfort processing covers dual-mic wind reduction, an own-voice low-shelf, and a pre-MPO pink or brown noise masker. Those blocks sit before the calibrated MPO limiter.",
+  },
+  {
+    id: "blend",
+    title: "Mic/Stream Blend",
+    meta: "0x0007",
+    body: "Blend mixes live microphones with streamed call or music audio. Ambient Only, Blend, and Stream Focus all feed the same calibrated MPO limiter.",
+  },
+  {
     id: "mpo",
     title: "Hard MPO limiter",
     meta: "Last stage",
-    body: "The brick-wall ceiling is the last block before the receiver. Streamed call or music audio is mixed in before this limiter, so it hits the same ceiling. The ceiling is not valid until it is measured on an IEC 711 coupler.",
+    body: "The brick-wall ceiling is the last block before the receiver. The default is 100 dB SPL, with a 110 dB SPL hard cap. Outputs boot muted. Streamed call or music audio is mixed in before this limiter, so it hits the same ceiling. The ceiling is valid only after it is measured on an IEC 711 coupler.",
   },
   {
     id: "ric",
@@ -44,7 +56,7 @@ const CHIPS = [
     id: "dsp",
     title: "ADAU1787",
     meta: "Audio DSP and codec",
-    body: "Runs the live hearing path at the Stage 2 target of 48 kHz. FastDSP is the planned home for low-latency filtering, mixing, and limiting. The SigmaDSP core is the planned home for the filterbank, WDRC, and feedback control. The hearing path target is under 6 to 8 ms from mic to receiver.",
+    body: "Runs the live hearing path at the Stage 2 target of 48 kHz. FastDSP is the planned home for low-latency filtering, mixing, and limiting. The SigmaDSP core is the planned home for the filterbank, WDRC, and feedback control. The hearing path target is under 6 to 8 ms from mic to receiver. The ADAU1787 DSP program is still pending, and the boot image is a placeholder.",
     specs: [
       ["Role", "Live audio path, dual mics in, differential RIC out"],
       ["Clock", "24.576 MHz crystal, host-booted by the nRF5340 over I2C"],
@@ -55,11 +67,11 @@ const CHIPS = [
     id: "ble",
     title: "nRF5340",
     meta: "Bluetooth LE Audio SoC",
-    body: "Handles binaural left and right sync, BLE GATT companion control, and the path for later LE Audio streaming and calls. Raw audio can leave on a separate uncompressed path. The radio can sleep between events so the zinc-air cell is not paying for Bluetooth the whole time.",
+    body: "The Zephyr/NCS 2.7+ control-firmware scaffold covers I2C/SPI loading of the ADAU1787, SafeMute, and signed MCUboot A/B updates. It is host-tested against stubs and has not yet been built with a real NCS SDK tree. The radio still handles binaural left and right sync, BLE GATT companion control, and the path for later LE Audio streaming and calls.",
     specs: [
       ["Role", "Radio, companion control, binaural sync, raw audio"],
-      ["Link", "I2C and I2S to the ADAU1787, BLE to the phone"],
-      ["Safety", "Can assert DSP power-down and enter SafeMute on a fault"],
+      ["Link", "I2C or SPI loading of the ADAU1787, I2S audio, BLE to the phone"],
+      ["Safety", "SafeMute on a fault, signed MCUboot A/B updates"],
     ],
   },
 ] as const;
@@ -77,9 +89,9 @@ export function Architecture() {
           <p className="section-kicker">Dual-chip architecture</p>
           <h2>One chip owns the sound. The other owns the radio.</h2>
           <p className="muted">
-            Stage 2 Rev A.2 puts an ADAU1787 and an nRF5340 on a 24.0 by 11.0 mm, 6-layer HDI board.
-            The schematic passed KiCad ERC with 0 errors. Routing is still partial: 48 connections
-            remain open, so this is not a board you can order yet.
+            Stage 2 Rev A.3 puts an ADAU1787 and an nRF5340 on a 24.0 x 11.0 mm, 6-layer HDI board.
+            The schematic passed KiCad ERC with 0 errors. Routing is 87.3% complete, with 31
+            connections still open, so this board is not ready to order.
           </p>
         </div>
         <figure className="arch-render">
@@ -93,7 +105,8 @@ export function Architecture() {
             />
           </div>
           <figcaption className="render-note">
-            Exploded concept render. The board, spine, and sled separate for repair. Routing on the real Rev A.2 board is still unfinished.
+            Exploded concept render. The board, spine, and sled separate for repair. Routing on the
+            real Rev A.3 board is 87.3% complete, with 31 connections still open.
           </figcaption>
         </figure>
         <div className="arch-grid">

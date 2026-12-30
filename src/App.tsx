@@ -6,6 +6,9 @@ import { Waveform } from "./components/Waveform";
 import { Wordmark } from "./components/Wordmark";
 
 const GITHUB = "https://github.com/slabvolt/solisona";
+const INTEREST_ISSUE =
+  "https://github.com/slabvolt/solisona/issues/new?title=Audiologist%20%2F%20Clinic%20Interest";
+const X_PROFILE = "https://x.com/j4mj4r";
 
 export default function App() {
   return (
@@ -26,6 +29,7 @@ export default function App() {
             <a href="#power">Power</a>
             <a href="#architecture">Architecture</a>
             <a href="#roadmap">Roadmap</a>
+            <a href="#clinics">Clinics</a>
             <a className="nav-cta" href={GITHUB}>
               GitHub
             </a>
@@ -60,7 +64,7 @@ export default function App() {
                 paywalled pricing. Solisona is the open alternative: customisable, serviceable, and
                 licensed AGPL-3.0-or-later.
               </p>
-              <p className="status-line">PRE-BENCH RESEARCH · REV A.2</p>
+              <p className="status-line">PRE-BENCH RESEARCH · REV A.3</p>
               <div className="cta-row">
                 <a className="btn btn-primary" href={GITHUB}>
                   View on GitHub
@@ -89,8 +93,8 @@ export default function App() {
               <p className="section-kicker">Staged roadmap</p>
               <h2>Bench first. Wearable after the coupler says the ceiling holds.</h2>
               <p className="muted">
-                Dates are not set. Nothing on the parts list has been ordered. The firmware has
-                compiled. It has not run on a Teensy yet.
+                Dates are not set. Nothing on the parts list has been ordered. Two firmware targets
+                exist in the repository, and neither has run on physical hardware yet.
               </p>
             </div>
             <div className="road-grid">
@@ -98,9 +102,10 @@ export default function App() {
                 <p className="section-kicker">Stage 1</p>
                 <h3>Bench prototype</h3>
                 <p className="muted">
-                  Teensy 4.1 and Audio Shield firmware with 8-band WDRC, lock-free state handoff,
-                  and live Web Serial control. The Stage 1 companion PWA talks Web Serial and BLE,
-                  and it carries WDRC and audiogram fitting.
+                  Teensy 4.1 bench firmware compiles with 8-band WDRC, lock-free state handoff, live
+                  Web Serial control, Blend (0x0007), Comfort (0x0008), 3-channel microSD WAV
+                  logging, and offline schema_version: 2 JSON profile backup. The Stage 1
+                  companion PWA talks Web Serial and BLE, and it carries WDRC and audiogram fitting.
                 </p>
                 <ul>
                   <li>4x INMP441 mics, two per ear, 11 mm spacing</li>
@@ -110,25 +115,94 @@ export default function App() {
               </article>
               <article className="glass road-card">
                 <p className="section-kicker">Stage 2</p>
-                <h3>Wearable Rev A.2</h3>
+                <h3>Wearable Rev A.3</h3>
                 <p className="muted">
-                  Custom ADAU1787 and nRF5340 board, ergonomic BTE/RIC shell, and the three battery
-                  sleds. OpenSCAD sources and watertight STLs are in the repository.
+                  Custom ADAU1787 and nRF5340 board, sealed BTE/RIC shell with a silicone seam
+                  gasket and tap control, and the three battery sleds. The nRF5340 Zephyr/NCS 2.7+
+                  control-firmware scaffold is host-tested against stubs. OpenSCAD sources and
+                  watertight STLs are in the{" "}
+                  <a href={`${GITHUB}/tree/main/cad`}>cad/</a> tree.
                 </p>
                 <ul>
-                  <li>6-layer HDI layout, routing still unfinished</li>
+                  <li>
+                    24.0 x 11.0 mm 6-layer HDI PCB, 87.3% routed (214/245), 31 open connections, 0
+                    DRC violations, not ready to order
+                  </li>
                   <li>Differential RIC drive, fixed in Rev A.2</li>
-                  <li>Screwed shell, no glue or potting</li>
+                  <li>Sealed shell with silicone seam gasket, no rocker, tap control</li>
+                  <li>Two-ear magnetic dry-and-charge dock with removable silica-gel cartridge</li>
                 </ul>
               </article>
             </div>
             <div className="glass honest">
               <p className="detail-title">Where the work actually stands</p>
-              <p className="muted" style={{ marginBottom: 0 }}>
-                CAD, schematics, the 48 kHz DSP simulator, and the firmware compile are checked.
-                Bench bring-up and IEC 711 coupler testing are next. Power and runtime figures in
-                the docs are datasheet estimates. They have not been measured on hardware.
+              <p className="muted">
+                Teensy 4.1 bench firmware compiles, including Blend 0x0007, Comfort 0x0008,
+                3-channel microSD WAV logging, and offline schema_version: 2 JSON profile backup.
+                The nRF5340 Zephyr/NCS 2.7+ control-firmware scaffold is host-tested against stubs
+                (272 host checks, signed MCUboot A/B updates, LE Secure Connections, SafeMute,
+                software BMI270 tap detector) and has not yet been built with a real NCS SDK tree.
+                Neither firmware target has run on physical hardware yet, and the ADAU1787 boot
+                image is still a placeholder.
               </p>
+              <p className="muted" style={{ marginBottom: 0 }}>
+                CAD, schematics, and the 48 kHz DSP simulator are checked. Bench bring-up and IEC
+                711 coupler testing are next. Power and runtime figures in the docs are datasheet
+                estimates. They have not been measured on hardware. See{" "}
+                <a href={`${GITHUB}/blob/main/ROADMAP.md`}>ROADMAP.md</a>, the{" "}
+                <a href={`${GITHUB}/tree/main/firmware/nrf5340-wearable`}>
+                  nRF5340 wearable firmware
+                </a>
+                , and the <a href={GITHUB}>repository</a>.
+              </p>
+            </div>
+            <div className="glass honest">
+              <p className="detail-title">Future unbuilt explorations</p>
+              <p className="muted" style={{ marginBottom: 0 }}>
+                These notes sit outside the current build. A firmware-only BLE locator with a safe
+                chirp, a kid-friendly edition with a screw-locked battery sled, and an
+                investigational dual-IMU fall and hard-impact alert. The IMU alert is an assistive
+                investigation, separate from clinical concussion measurement.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="clinics">
+          <div className="wrap">
+            <div className="section-head">
+              <p className="section-kicker">South Africa</p>
+              <h2>For SA audiologists, clinics, and early supporters</h2>
+              <p className="muted">
+                South African audiologists, hearing clinics, university audiology departments, and
+                early supporters can register interest for pilot feedback, later clinical evaluation
+                partnerships once hardware is verified, or letters of support.
+              </p>
+            </div>
+            <div className="clinic-grid">
+              <div className="glass clinic-card">
+                <h3>Get in touch</h3>
+                <p className="muted">
+                  This site has no contact form and no published email address. Open a GitHub issue
+                  on the hardware repository, or write to Stefan Norval on X.
+                </p>
+                <div className="cta-row">
+                  <a className="btn btn-primary" href={INTEREST_ISSUE}>
+                    Register interest on GitHub
+                  </a>
+                  <a className="btn btn-ghost" href={X_PROFILE}>
+                    Write to @j4mj4r on X
+                  </a>
+                </div>
+              </div>
+              <div className="glass clinic-card">
+                <h3>Scope and regulation</h3>
+                <p className="muted" style={{ marginBottom: 0 }}>
+                  Solisona is an open-source research project at pre-bench stage. It is not a
+                  certified or SAHPRA-registered medical device. Any future clinical deployment
+                  requires formal regulatory and ISO 13485 compliance.
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -180,7 +254,8 @@ export default function App() {
           </div>
           <p className="footer-note">
             Solisona. Open-source, repairable personal audio hardware. Source at{" "}
-            <a href={GITHUB}>github.com/slabvolt/solisona</a>.
+            <a href={GITHUB}>github.com/slabvolt/solisona</a>. Shell CAD is in{" "}
+            <a href={`${GITHUB}/tree/main/cad`}>cad/</a>.
           </p>
         </div>
       </footer>

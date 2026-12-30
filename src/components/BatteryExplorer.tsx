@@ -8,8 +8,8 @@ const SLEDS = [
     summary: "Everyday replaceable cell. No charging downtime.",
     chemistry: "Zinc-air, about 1.45 V down toward 0.9 V",
     door: "Hinged door with air vents. The cell needs air after the tab comes off.",
-    dock: "Same 3-pin sled interface: BATT+, GND, SLED_ID",
-    note: "CAD assembled height with this sled is 36.60 mm.",
+    dock: "Same 3-pin sled interface at 1.27 mm pitch: VBAT_IN/VBUS, SLED_ID, GND",
+    note: "CAD assembled height with this sled is 36.60 mm. Store zinc-air aids switched off or with the battery door open.",
   },
   {
     id: "size675",
@@ -17,17 +17,17 @@ const SLEDS = [
     summary: "Larger replaceable cell for longer runtime.",
     chemistry: "Zinc-air, same voltage window as Size 13",
     door: "Hinged door with extra air vents for the larger cell.",
-    dock: "Same mechanical and electrical sled interface",
-    note: "CAD assembled height with this sled is 40.40 mm.",
+    dock: "Same mechanical and electrical sled interface at 1.27 mm pitch",
+    note: "CAD assembled height with this sled is 40.40 mm. Store zinc-air aids switched off or with the battery door open.",
   },
   {
     id: "liion",
     name: "Drop-in Li-ion",
     summary: "Rechargeable module that swaps onto the same dock.",
-    chemistry: "Li-ion sled, 3.0 to 4.2 V, with charger and protection",
-    door: "Serviceable cap. Charge pads sit on the bottom dock.",
-    dock: "Same mechanical and electrical sled interface",
-    note: "Current CAD target is a 120 mAh pouch sled. Runtime is still an estimate, not a measurement.",
+    chemistry: "Varta CP1254 A4, 70 mAh nominal / 77 mAh typical, charged at 4.30 V. A 120 mAh pouch is also a CAD option.",
+    door: "Serviceable cap. Charge pads sit on the bottom dock for overnight magnetic dry-and-charge.",
+    dock: "Same mechanical and electrical sled interface at 1.27 mm pitch",
+    note: "Estimated CP1254 A4 runtime is about 18.8 h nominal / 20.6 h typical. These figures are datasheet estimates and have not been measured on hardware. Overnight charging uses the magnetic dry-and-charge dock.",
   },
 ] as const;
 
@@ -42,9 +42,11 @@ export function BatteryExplorer() {
           <p className="section-kicker">Modular power</p>
           <h2>Three sleds. One shell. No glued battery.</h2>
           <p className="muted">
-            The Rev A.2 shell docks a swappable sled on a keyed 3-pin interface. Swap the power
-            module and keep the DSP, radio, microphones, and RIC receiver. Zinc-air stays the first
-            path because the cells are sold everywhere hearing aids are sold.
+            The Rev A.2 and Rev A.3 shells both dock a swappable sled on a keyed 3-pin interface.
+            Swap the power module and keep the DSP, radio, microphones, and RIC receiver. Zinc-air
+            stays the first path because the cells are sold everywhere hearing aids are sold. The
+            overnight magnetic dry-and-charge dock charges the Li-ion sled. Zinc-air aids are stored
+            switched off or with the battery door open.
           </p>
         </div>
         <div className="sled-grid">
