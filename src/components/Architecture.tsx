@@ -47,7 +47,7 @@ const CHAIN = [
     id: "ric",
     title: "Differential RIC",
     meta: "RAB-32257",
-    body: "Rev A.2 drives the Knowles receiver on RIC_P and RIC_N. Neither leg is grounded. The receiver and cable unplug from a 2-pin connector so a failed RIC does not scrap the aid.",
+    body: "The Knowles receiver is driven on RIC_P and RIC_N. Neither leg is grounded. That differential drive was fixed in Rev A.2 and remains on Rev A.3. The receiver and cable unplug from a 2-pin connector so a failed RIC does not scrap the aid.",
   },
 ] as const;
 
@@ -90,8 +90,9 @@ export function Architecture() {
           <h2>One chip owns the sound. The other owns the radio.</h2>
           <p className="muted">
             Stage 2 Rev A.3 puts an ADAU1787 and an nRF5340 on a 24.0 x 11.0 mm, 6-layer HDI board.
-            The schematic passed KiCad ERC with 0 errors. Routing is 87.3% complete, with 31
-            connections still open, so this board is not ready to order.
+            ERC and DRC report 0 errors and 0 warnings. Routing is 81.6% complete (200/245), with
+            45 connections still open after the J1 and H2 realignment, so this board is not ready
+            to order.
           </p>
         </div>
         <figure className="arch-render">
@@ -106,7 +107,7 @@ export function Architecture() {
           </div>
           <figcaption className="render-note">
             Exploded concept render. The board, spine, and sled separate for repair. Routing on the
-            real Rev A.3 board is 87.3% complete, with 31 connections still open.
+            real Rev A.3 board is 81.6% complete, with 45 connections still open.
           </figcaption>
         </figure>
         <div className="arch-grid">

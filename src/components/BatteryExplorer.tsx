@@ -8,7 +8,7 @@ const SLEDS = [
     summary: "Everyday replaceable cell. No charging downtime.",
     chemistry: "Zinc-air, about 1.45 V down toward 0.9 V",
     door: "Hinged door with air vents. The cell needs air after the tab comes off.",
-    dock: "Same 3-pin sled interface at 1.27 mm pitch: VBAT_IN/VBUS, SLED_ID, GND",
+    dock: "Option B 3-pin interface at 1.27 mm pitch: pin 1 VBAT_RAW, pin 2 SLED_ID, pin 3 GND",
     note: "CAD assembled height with this sled is 36.60 mm. Store zinc-air aids switched off or with the battery door open.",
   },
   {
@@ -42,11 +42,12 @@ export function BatteryExplorer() {
           <p className="section-kicker">Modular power</p>
           <h2>Three sleds. One shell. No glued battery.</h2>
           <p className="muted">
-            The Rev A.2 and Rev A.3 shells both dock a swappable sled on a keyed 3-pin interface.
-            Swap the power module and keep the DSP, radio, microphones, and RIC receiver. Zinc-air
-            stays the first path because the cells are sold everywhere hearing aids are sold. The
-            overnight magnetic dry-and-charge dock charges the Li-ion sled. Zinc-air aids are stored
-            switched off or with the battery door open.
+            The Rev A.3 shell docks a swappable sled on J1 Option B: three flat B.Cu ENIG target
+            pads that mate with the CAD side-entry wiping-spring pocket. Swap the power module and
+            keep the DSP, radio, microphones, and RIC receiver. Zinc-air stays the first path
+            because the cells are sold everywhere hearing aids are sold. The overnight magnetic
+            dry-and-charge dock charges the Li-ion sled. Zinc-air aids are stored switched off or
+            with the battery door open.
           </p>
         </div>
         <div className="sled-grid">

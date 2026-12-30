@@ -1,0 +1,11 @@
+export const SITE_URL = "https://solisona.com";
+export const APP_DEMO_URL = "https://app.solisona.com";
+export const GITHUB = "https://github.com/slabvolt/solisona";
+export const INTEREST_ISSUE =
+  "https://github.com/slabvolt/solisona/issues/new?title=Audiologist%20%2F%20Clinic%20Interest";
+export const X_PROFILE = "https://x.com/j4mj4r";
+export const ROADMAP_DOC = `${GITHUB}/blob/main/ROADMAP.md`;
+export const CAD_TREE = `${GITHUB}/tree/main/cad`;
+export const NRF_FIRMWARE = `${GITHUB}/tree/main/firmware/nrf5340-wearable`;
+export const SAFETY_DOC = `${GITHUB}/blob/main/SAFETY.md`;
+export const HARDWARE_DOC = `${GITHUB}/blob/main/docs/hardware-wearable-revA.md`;

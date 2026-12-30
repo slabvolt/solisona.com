@@ -28,7 +28,7 @@ export function HardwareScene() {
           </li>
         ))}
       </ul>
-      <figcaption className="render-note">Concept render of the Solisona shell. Not a built unit.</figcaption>
+      <figcaption className="render-note">Concept render of the Rev A.3 shell. Not a built unit.</figcaption>
     </figure>
   );
 }
