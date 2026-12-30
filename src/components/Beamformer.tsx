@@ -125,9 +125,10 @@ export function Beamformer() {
           <h2>Drag the source around the 11 mm pair.</h2>
           <p className="muted">
             The wearable shell places two IM73A135 microphones 11.00 mm apart on the upper rear spine.
-            Cardioid mode delays the rear mic and subtracts it from the front mic, so sound from
-            behind drops while speech from the front stays. This plot is the ideal cardioid used by
-            the 48 kHz simulator. It is a teaching view, not a coupler measurement.
+            The Rev A.3 shell is sealed with a silicone seam gasket. Cardioid mode delays the rear
+            mic and subtracts it from the front mic, so sound from behind drops while speech from
+            the front stays. This plot is the ideal cardioid used by the 48 kHz simulator. It is a
+            teaching view, not a coupler measurement.
           </p>
         </div>
         <div className="beam-grid">

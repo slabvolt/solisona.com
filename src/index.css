@@ -678,6 +678,10 @@ canvas {
   padding: 18px 20px;
 }
 
+.honest a {
+  color: var(--accent-bright);
+}
+
 .safety-block {
   padding: 28px;
 }
