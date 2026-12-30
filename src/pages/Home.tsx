@@ -87,6 +87,23 @@ export function HomePage() {
               </p>
             </Link>
           </div>
+          <div className="glass honest explorer-teaser">
+            <p className="section-kicker">Fitting explorer</p>
+            <p className="detail-title">Try the 8-band WDRC curves before the full simulator.</p>
+            <p className="muted">
+              The hardware page carries a teaching audiogram and gain explorer for the planned
+              ADAU1787 path. Default MPO is 100 dB SPL, with a 110 dB SPL hard cap. Outputs boot
+              muted until CAL_SET. Coupler verification stays mandatory.
+            </p>
+            <div className="cta-row">
+              <Link className="btn btn-primary" href="/hardware#wdrc">
+                Open the WDRC explorer
+              </Link>
+              <a className="btn btn-ghost" href={APP_DEMO_URL} target="_blank" rel="noopener noreferrer">
+                Try the full simulator
+              </a>
+            </div>
+          </div>
           <p className="muted source-line">
             Source, CAD, and firmware live at{" "}
             <a href={GITHUB}>github.com/slabvolt/solisona</a>.

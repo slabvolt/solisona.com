@@ -2,7 +2,9 @@ import { Architecture } from "../components/Architecture";
 import { BatteryExplorer } from "../components/BatteryExplorer";
 import { Beamformer } from "../components/Beamformer";
 import { HardwareScene } from "../components/HardwareScene";
-import { CAD_TREE, HARDWARE_DOC } from "../config";
+import { WdrcExplorer } from "../components/WdrcExplorer";
+import { APP_DEMO_URL, CAD_TREE, HARDWARE_DOC } from "../config";
+import { Link } from "../router";
 
 export function HardwarePage() {
   return (
@@ -68,6 +70,7 @@ export function HardwarePage() {
       </section>
 
       <Architecture />
+      <WdrcExplorer />
       <BatteryExplorer />
 
       <section className="section" id="dock">
@@ -76,10 +79,10 @@ export function HardwarePage() {
             <p className="section-kicker">Dry-and-charge dock</p>
             <h2>Two aids, one overnight dock.</h2>
             <p className="muted">
-              The Rev A.3 CAD includes a two-ear magnetic dry-and-charge dock with a removable
-              silica-gel cartridge. Zinc-air aids are stored switched off or with the battery door
-              open. The dock has not been printed or electrically tested. No IP or ingress rating
-              is claimed for the assembled aid.
+              The Rev A.3 CAD includes a two-ear magnetic dry-and-charge dock, 88 x 58 x 30.8 mm,
+              with a removable silica-gel cartridge. Zinc-air aids are stored switched off or with
+              the battery door open. The dock has not been printed or electrically tested. No IP
+              or ingress rating is claimed for the assembled aid.
             </p>
           </div>
         </div>
@@ -92,9 +95,15 @@ export function HardwarePage() {
           <div className="glass honest">
             <p className="detail-title">Sealed shell</p>
             <p className="muted" style={{ marginBottom: 0 }}>
-              The Rev A.3 shell is screwed, with a silicone seam gasket and no open rocker. The
-              exploded and titanium-spine images on this page are studio concept renders, not
-              photographs of a built aid. Shell CAD is in <a href={CAD_TREE}>cad/</a>.
+              The Rev A.3 shell is a sealed zero-rocker enclosure, screwed, with a silicone seam
+              gasket. The exploded and titanium-spine images on this page are studio concept
+              renders, not photographs of a built aid. Shell CAD is in <a href={CAD_TREE}>cad/</a>.
+              No IP or ingress rating is claimed. Try the fitting curves in the{" "}
+              <Link href="/hardware#wdrc">WDRC explorer</Link> or the full browser simulator at{" "}
+              <a href={APP_DEMO_URL} target="_blank" rel="noopener noreferrer">
+                app.solisona.com
+              </a>
+              .
             </p>
           </div>
         </div>
