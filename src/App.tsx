@@ -6,6 +6,9 @@ import { Waveform } from "./components/Waveform";
 import { Wordmark } from "./components/Wordmark";
 
 const GITHUB = "https://github.com/slabvolt/solisona";
+const INTEREST_ISSUE =
+  "https://github.com/slabvolt/solisona/issues/new?title=Audiologist%20%2F%20Clinic%20Interest";
+const X_PROFILE = "https://x.com/j4mj4r";
 
 export default function App() {
   return (
@@ -26,6 +29,7 @@ export default function App() {
             <a href="#power">Power</a>
             <a href="#architecture">Architecture</a>
             <a href="#roadmap">Roadmap</a>
+            <a href="#clinics">Clinics</a>
             <a className="nav-cta" href={GITHUB}>
               GitHub
             </a>
@@ -160,6 +164,45 @@ export default function App() {
                 investigational dual-IMU fall and hard-impact alert. The IMU alert is an assistive
                 investigation, separate from clinical concussion measurement.
               </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="clinics">
+          <div className="wrap">
+            <div className="section-head">
+              <p className="section-kicker">South Africa</p>
+              <h2>For SA audiologists, clinics, and early supporters</h2>
+              <p className="muted">
+                South African audiologists, hearing clinics, university audiology departments, and
+                early supporters can register interest for pilot feedback, later clinical evaluation
+                partnerships once hardware is verified, or letters of support.
+              </p>
+            </div>
+            <div className="clinic-grid">
+              <div className="glass clinic-card">
+                <h3>Get in touch</h3>
+                <p className="muted">
+                  This site has no contact form and no published email address. Open a GitHub issue
+                  on the hardware repository, or write to Stefan Norval on X.
+                </p>
+                <div className="cta-row">
+                  <a className="btn btn-primary" href={INTEREST_ISSUE}>
+                    Register interest on GitHub
+                  </a>
+                  <a className="btn btn-ghost" href={X_PROFILE}>
+                    Write to @j4mj4r on X
+                  </a>
+                </div>
+              </div>
+              <div className="glass clinic-card">
+                <h3>Scope and regulation</h3>
+                <p className="muted" style={{ marginBottom: 0 }}>
+                  Solisona is an open-source research project at pre-bench stage. It is not a
+                  certified or SAHPRA-registered medical device. Any future clinical deployment
+                  requires formal regulatory and ISO 13485 compliance.
+                </p>
+              </div>
             </div>
           </div>
         </section>
