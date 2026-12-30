@@ -1,6 +1,6 @@
 # Solisona landing site
 
-Public landing page for [Solisona](https://github.com/slabvolt/solisona), the open-source, repairable behind-the-ear hearing aid.
+Public site for [Solisona](https://github.com/slabvolt/solisona), the open-source, repairable behind-the-ear hearing aid. Routes are `/`, `/hardware`, `/roadmap`, and `/clinics`. The companion app demo is at [app.solisona.com](https://app.solisona.com).
 
 This site is a research front door. It is not a certified medical device, and it does not replace the ear-safety rules in the hardware repository.
 

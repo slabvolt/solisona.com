@@ -8,7 +8,7 @@ web
 
 ## Product
 
-Solisona is an open-source, repairable behind-the-ear (BTE/RIC) hearing aid. The landing site is the public front door for `solisona.com`. It points people to the hardware, firmware, and docs at `https://github.com/slabvolt/solisona`, licensed `AGPL-3.0-or-later`.
+Solisona is an open-source, repairable behind-the-ear (BTE/RIC) hearing aid. The site is the public front door for `solisona.com`, with routes for `/`, `/hardware`, `/roadmap`, and `/clinics`. It points people to the hardware, firmware, and docs at `https://github.com/slabvolt/solisona`, licensed `AGPL-3.0-or-later`. The companion app demo lives at `https://app.solisona.com`.
 
 ## Audience
 
