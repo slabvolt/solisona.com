@@ -1,4 +1,5 @@
-import { INTEREST_ISSUE, X_PROFILE } from "../config";
+import { APP_DEMO_URL, INTEREST_ISSUE, X_PROFILE } from "../config";
+import { Link } from "../router";
 
 export function ClinicsPage() {
   return (
@@ -40,6 +41,23 @@ export function ClinicsPage() {
                 certified or SAHPRA-registered medical device. Any future clinical deployment
                 requires formal regulatory and ISO 13485 compliance.
               </p>
+            </div>
+            <div className="glass clinic-card clinic-span">
+              <h2>Fitting curves for clinic review</h2>
+              <p className="muted">
+                The hardware page has a teaching 8-band LR4 WDRC explorer with left and right
+                audiograms, soft / speech / loud curves, and the 100 dB SPL default MPO. It is
+                not a clinical fitting. The full browser simulator, including Blend 0x0007 and
+                Comfort 0x0008, is at app.solisona.com.
+              </p>
+              <div className="cta-row">
+                <Link className="btn btn-primary" href="/hardware#wdrc">
+                  Open the WDRC explorer
+                </Link>
+                <a className="btn btn-ghost" href={APP_DEMO_URL} target="_blank" rel="noopener noreferrer">
+                  Open the full simulator
+                </a>
+              </div>
             </div>
           </div>
         </div>

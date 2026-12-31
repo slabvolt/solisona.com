@@ -12,6 +12,7 @@ import {
 
 type RouterValue = {
   path: string;
+  hash: string;
   navigate: (to: string) => void;
 };
 
@@ -23,35 +24,70 @@ export function normalizePath(pathname: string): string {
   return trimmed || "/";
 }
 
+export function splitHref(href: string): { path: string; hash: string } {
+  const hashIndex = href.indexOf("#");
+  if (hashIndex === -1) {
+    return { path: normalizePath(href), hash: "" };
+  }
+  const pathPart = href.slice(0, hashIndex);
+  return {
+    path: normalizePath(pathPart || "/"),
+    hash: href.slice(hashIndex),
+  };
+}
+
+function scrollToHash(hash: string) {
+  if (!hash) {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    return;
+  }
+  const id = decodeURIComponent(hash.slice(1));
+  const node = document.getElementById(id);
+  if (node) {
+    node.scrollIntoView({ block: "start" });
+    return;
+  }
+  window.scrollTo(0, 0);
+}
+
 export function RouterProvider({ children }: { children: ReactNode }) {
   const [path, setPath] = useState(() => normalizePath(window.location.pathname));
+  const [hash, setHash] = useState(() => window.location.hash);
 
   const navigate = useCallback((to: string) => {
-    const next = normalizePath(to);
-    if (next === normalizePath(window.location.pathname)) {
-      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    const next = splitHref(to);
+    const currentPath = normalizePath(window.location.pathname);
+    const currentHash = window.location.hash;
+    if (next.path === currentPath && next.hash === currentHash) {
+      scrollToHash(next.hash);
       return;
     }
-    window.history.pushState({}, "", next);
-    setPath(next);
+    window.history.pushState({}, "", `${next.path}${next.hash}`);
+    setPath(next.path);
+    setHash(next.hash);
   }, []);
 
   useEffect(() => {
     window.history.scrollRestoration = "manual";
-    const onPop = () => setPath(normalizePath(window.location.pathname));
+    const onPop = () => {
+      setPath(normalizePath(window.location.pathname));
+      setHash(window.location.hash);
+    };
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    window.addEventListener("hashchange", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("hashchange", onPop);
+    };
   }, []);
 
   useEffect(() => {
     const html = document.documentElement;
     const previous = html.style.scrollBehavior;
     html.style.scrollBehavior = "auto";
-    const jump = () => {
-      window.scrollTo(0, 0);
-      html.scrollTop = 0;
-      document.body.scrollTop = 0;
-    };
+    const jump = () => scrollToHash(hash);
     jump();
     const frame = window.requestAnimationFrame(() => {
       jump();
@@ -61,9 +97,9 @@ export function RouterProvider({ children }: { children: ReactNode }) {
       window.cancelAnimationFrame(frame);
       html.style.scrollBehavior = previous;
     };
-  }, [path]);
+  }, [path, hash]);
 
-  const value = useMemo(() => ({ path, navigate }), [path, navigate]);
+  const value = useMemo(() => ({ path, hash, navigate }), [path, hash, navigate]);
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;
 }
 

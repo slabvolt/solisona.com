@@ -20,10 +20,10 @@ export function SledDiagram({ id }: { id: SledId }) {
       className="sled-diagram"
       viewBox="0 0 440 340"
       role="img"
-      aria-label={`${TITLES[id]} on the keyed 3-pin dock. Option B pads are VBAT_RAW, SLED_ID, and GND at 1.27 mm pitch.`}
+      aria-label={`${TITLES[id]} on the keyed 3-pin dock. Option B pads carry VBAT_IN/VBUS, SLED_ID, and GND at 1.27 mm pitch.`}
     >
       <g fill="#9BB3B8" fontFamily="JetBrains Mono, monospace" fontSize="11" textAnchor="middle">
-        <text x="220" y="16">VBAT_RAW, SLED_ID, GND</text>
+        <text x="220" y="16">VBAT_IN/VBUS, SLED_ID, GND</text>
         <text x="220" y="30">1.27 mm PITCH, OPTION B</text>
       </g>
 

@@ -1,24 +1,53 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { cardioidDb, cardioidGain, deg, wrapAngle } from "../dsp";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  NOISE_SOURCES,
+  patternDb,
+  patternGain,
+  rearAttenuationDb,
+  signedDeg,
+  snrGainDb,
+  wrapSigned,
+  type BeamMode,
+} from "../dsp";
 import { usePrefersReducedMotion } from "../hooks";
 import { Waveform } from "./Waveform";
 
 const SIZE = 420;
 
+const MODES: { id: BeamMode; label: string }[] = [
+  { id: "omni", label: "Omnidirectional" },
+  { id: "cardioid", label: "Cardioid" },
+  { id: "supercardioid", label: "Supercardioid" },
+  { id: "gsc", label: "Adaptive GSC" },
+];
+
 function angleFromPointer(event: PointerEvent<HTMLCanvasElement>, canvas: HTMLCanvasElement): number {
   const rect = canvas.getBoundingClientRect();
   const x = ((event.clientX - rect.left) / rect.width) * SIZE - SIZE / 2;
   const y = ((event.clientY - rect.top) / rect.height) * SIZE - SIZE / 2;
-  return wrapAngle(Math.atan2(x, -y));
+  return wrapSigned(Math.atan2(x, -y));
 }
 
 export function Beamformer() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [theta, setTheta] = useState(0);
+  const [steer, setSteer] = useState(0);
+  const [mode, setMode] = useState<BeamMode>("cardioid");
+  const [activeIds, setActiveIds] = useState<string[]>(() => NOISE_SOURCES.map((source) => source.id));
   const reduced = usePrefersReducedMotion();
-  const gain = cardioidGain(theta);
-  const db = cardioidDb(theta);
-  const degrees = Math.round(deg(theta));
+
+  const activeNoise = useMemo(
+    () => NOISE_SOURCES.filter((source) => activeIds.includes(source.id)),
+    [activeIds],
+  );
+  const noiseAngles = useMemo(
+    () => activeNoise.map((source) => (source.angleDeg * Math.PI) / 180 - steer),
+    [activeNoise, steer],
+  );
+  const lookGain = patternGain(0, mode, noiseAngles);
+  const lookDb = patternDb(lookGain);
+  const degrees = signedDeg(steer);
+  const snr = snrGainDb(mode, steer, activeNoise);
+  const rearDb = rearAttenuationDb(mode, noiseAngles);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -56,10 +85,10 @@ export function Beamformer() {
 
     ctx.beginPath();
     for (let i = 0; i <= 180; i += 1) {
-      const a = (i / 180) * Math.PI * 2;
-      const g = cardioidGain(a);
-      const x = cx + Math.sin(a) * radius * g;
-      const y = cy - Math.cos(a) * radius * g;
+      const world = (i / 180) * Math.PI * 2;
+      const g = patternGain(world - steer, mode, noiseAngles);
+      const x = cx + Math.sin(world) * radius * Math.min(g, 1.15);
+      const y = cy - Math.cos(world) * radius * Math.min(g, 1.15);
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
@@ -70,8 +99,19 @@ export function Beamformer() {
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    const sx = cx + Math.sin(theta) * (radius + 18);
-    const sy = cy - Math.cos(theta) * (radius + 18);
+    for (const source of NOISE_SOURCES) {
+      const a = (source.angleDeg * Math.PI) / 180;
+      const on = activeIds.includes(source.id);
+      const x = cx + Math.sin(a) * (radius + 8);
+      const y = cy - Math.cos(a) * (radius + 8);
+      ctx.beginPath();
+      ctx.arc(x, y, on ? 6 : 4, 0, Math.PI * 2);
+      ctx.fillStyle = on ? "#F0C7A8" : "rgba(155, 179, 184, 0.35)";
+      ctx.fill();
+    }
+
+    const sx = cx + Math.sin(steer) * (radius + 18);
+    const sy = cy - Math.cos(steer) * (radius + 18);
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(sx, sy);
@@ -97,24 +137,28 @@ export function Beamformer() {
     ctx.arc(cx, cy - 10, 3, 0, Math.PI * 2);
     ctx.arc(cx, cy + 10, 3, 0, Math.PI * 2);
     ctx.fill();
-  }, [theta, reduced]);
+  }, [steer, mode, noiseAngles, activeIds, reduced]);
 
   const onPointer = (event: PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     canvas.setPointerCapture(event.pointerId);
-    setTheta(angleFromPointer(event, canvas));
+    setSteer(angleFromPointer(event, canvas));
   };
 
   const onKey = (event: KeyboardEvent<HTMLCanvasElement>) => {
     if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
       event.preventDefault();
-      setTheta((value) => wrapAngle(value - Math.PI / 36));
+      setSteer((value) => wrapSigned(value - Math.PI / 36));
     }
     if (event.key === "ArrowRight" || event.key === "ArrowUp") {
       event.preventDefault();
-      setTheta((value) => wrapAngle(value + Math.PI / 36));
+      setSteer((value) => wrapSigned(value + Math.PI / 36));
     }
+  };
+
+  const toggleNoise = (id: string) => {
+    setActiveIds((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   };
 
   return (
@@ -122,14 +166,28 @@ export function Beamformer() {
       <div className="wrap">
         <div className="section-head">
           <p className="section-kicker">Cardioid beamformer</p>
-          <h2>Drag the source around the 11 mm pair.</h2>
+          <h2>Steer the 11 mm pair through a cafe of noise.</h2>
           <p className="muted">
-            The wearable shell places two IM73A135 microphones 11.00 mm apart on the upper rear spine.
-            The Rev A.3 shell is sealed with a silicone seam gasket. Cardioid mode delays the rear
-            mic and subtracts it from the front mic, so sound from behind drops while speech from
-            the front stays. This plot is the ideal cardioid used by the 48 kHz simulator. It is a
-            teaching view, not a coupler measurement.
+            The wearable shell places two IM73A135 microphones 11.00 mm apart on the upper rear
+            spine. The Rev A.3 shell is a sealed zero-rocker enclosure with a silicone seam
+            gasket. Cardioid mode delays the rear mic and subtracts it from the front mic, so
+            sound from behind drops while speech from the look direction stays. This plot is a
+            teaching view of the planned modes, not a coupler measurement. No IP or ingress
+            rating is claimed.
           </p>
+        </div>
+        <div className="mode-row" role="tablist" aria-label="Beamformer mode">
+          {MODES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={mode === item.id ? "seg-btn is-active" : "seg-btn"}
+              aria-selected={mode === item.id}
+              onClick={() => setMode(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
         <div className="beam-grid">
           <div className="glass panel polar-wrap">
@@ -140,11 +198,11 @@ export function Beamformer() {
               height={SIZE}
               tabIndex={0}
               role="slider"
-              aria-label="Sound source angle around the cardioid beamformer"
-              aria-valuemin={0}
-              aria-valuemax={359}
+              aria-label="Beamformer steering angle"
+              aria-valuemin={-180}
+              aria-valuemax={180}
               aria-valuenow={degrees}
-              aria-valuetext={`${degrees} degrees, ${db.toFixed(1)} dB relative to the front`}
+              aria-valuetext={`${degrees} degrees, ${lookDb.toFixed(1)} dB on axis`}
               onPointerDown={onPointer}
               onPointerMove={(event) => {
                 if (event.buttons === 0) return;
@@ -152,45 +210,71 @@ export function Beamformer() {
               }}
               onKeyDown={onKey}
             />
-            <label className="muted" htmlFor="source-angle">
-              Source angle
+            <label className="muted" htmlFor="steer-angle">
+              Steering angle
             </label>
             <input
-              id="source-angle"
+              id="steer-angle"
               className="angle-slider"
               type="range"
-              min={0}
-              max={359}
+              min={-180}
+              max={180}
               value={degrees}
-              onChange={(event) => setTheta((Number(event.target.value) * Math.PI) / 180)}
+              onChange={(event) => setSteer((Number(event.target.value) * Math.PI) / 180)}
             />
+            <div className="noise-toggles">
+              {NOISE_SOURCES.map((source) => {
+                const on = activeIds.includes(source.id);
+                return (
+                  <button
+                    key={source.id}
+                    type="button"
+                    className={on ? "chip-btn is-active" : "chip-btn"}
+                    aria-pressed={on}
+                    onClick={() => toggleNoise(source.id)}
+                  >
+                    {source.label}
+                    <small>
+                      {source.angleDeg} deg, {source.levelDb} dB
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="glass panel">
             <p className="detail-title">Spatial response</p>
             <p className="muted">
-              On axis, the cardioid keeps the front signal. At the rear, the delayed subtraction
-              cancels. Move the source and the waveform follows that attenuation.
+              Speech is treated as on-axis with the look direction. SNR gain and rear attenuation
+              update with steering, mode, and the noise sources that are switched on. Adaptive GSC
+              on this page is a teaching sketch of extra nulls toward active noise, not a measured
+              canceller.
             </p>
-            <dl className="readout">
+            <dl className="readout readout-4">
               <div>
-                <dt>Angle</dt>
+                <dt>Steer</dt>
                 <dd>{degrees} deg</dd>
               </div>
               <div>
-                <dt>Gain</dt>
-                <dd>{gain.toFixed(2)}</dd>
+                <dt>On axis</dt>
+                <dd>{lookDb.toFixed(1)} dB</dd>
               </div>
               <div>
-                <dt>Level</dt>
-                <dd>{db.toFixed(1)} dB</dd>
+                <dt>SNR gain</dt>
+                <dd>{snr === null ? "n/a" : `${snr.toFixed(1)} dB`}</dd>
+              </div>
+              <div>
+                <dt>Rear atten.</dt>
+                <dd>{rearDb.toFixed(1)} dB</dd>
               </div>
             </dl>
             <Waveform
-              amplitude={Math.max(gain, 0.04)}
-              label={gain < 0.15 ? "Rear rejection" : "Adaptive response"}
+              amplitude={Math.max(lookGain, 0.04)}
+              label={mode === "omni" ? "Omnidirectional path" : "Directional response"}
             />
             <p className="muted" style={{ marginBottom: 0 }}>
-              Keyboard: focus the plot and use the arrow keys. The slider does the same job.
+              Keyboard: focus the plot and use the arrow keys. The slider covers -180 deg to +180
+              deg.
             </p>
           </div>
         </div>
@@ -210,7 +294,8 @@ export function Beamformer() {
             <p className="muted">
               The wearable microphones sit 11.00 mm apart on the upper rear spine. This macro is a
               concept render of that wall, the brushed titanium ridge, and the port. It is not a
-              photograph of a built aid.
+              photograph of a built aid. The Rev A.3 shell stays sealed, with a silicone seam
+              gasket and no open rocker.
             </p>
           </figcaption>
         </figure>
