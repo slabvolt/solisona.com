@@ -451,22 +451,22 @@ export function Beamformer() {
           </div>
         </div>
         <figure className="craft-strip">
-          <div className="studio-frame macro-render">
+          <div className="studio-frame diagram-frame">
             <img
-              src="/images/c3-spine-macro.jpg"
-              alt="Macro concept render of the frosted smoky-teal shell wall, brushed titanium spine, and acoustic port"
-              width={1152}
-              height={864}
+              src="/images/solisona-acoustic-field.png"
+              alt="Conceptual acoustic field diagram of the 11 mm dual-mic cardioid pair, with overlapping teal waveforms from 250 Hz to 8 kHz"
+              width={1600}
+              height={1100}
               loading="lazy"
               decoding="async"
             />
           </div>
           <figcaption>
-            <p className="detail-title">Frosted polycarbonate, titanium ridge, acoustic port.</p>
+            <p className="detail-title">11 mm cardioid field, dual mics, 8-band WDRC.</p>
             <p className="muted">
-              The wearable microphones sit 11.00 mm apart on the upper rear spine. This macro is a
-              concept render of that wall, the brushed titanium ridge, and the port. It is not a
-              photograph of a built aid. The Rev A.3 shell stays sealed, with a silicone seam
+              The wearable microphones sit 11.00 mm apart on the upper rear spine. This diagram is
+              a conceptual acoustic field for that pair and the planned 8-band WDRC path. It is not
+              a photograph of a built aid. The Rev A.3 shell stays sealed, with a silicone seam
               gasket and no open rocker.
             </p>
           </figcaption>

@@ -99,19 +99,19 @@ export function Architecture() {
           </p>
         </div>
         <figure className="arch-render">
-          <div className="studio-frame exploded-render">
+          <div className="studio-frame diagram-frame">
             <img
-              src="/images/c3-exploded.jpg"
-              alt="Exploded concept render of the translucent shell, dual-chip board, titanium spine, and detachable battery sled"
-              width={1152}
-              height={864}
+              src="/images/solisona-blueprint.png"
+              alt="Engineering blueprint of the Solisona signal path, nRF5340 control, modular power sled, and IEC 711 safety gate"
+              width={1600}
+              height={1100}
               loading="lazy"
               decoding="async"
             />
           </div>
           <figcaption className="render-note">
-            Exploded concept render. The board, spine, and sled separate for repair. Routing on the
-            real Rev A.3 board is 81.6% complete, with 45 connections still open.
+            Conceptual signal and power blueprint. Routing on the real Rev A.3 board is 81.6%
+            complete, with 45 connections still open.
           </figcaption>
         </figure>
         <ol className="chain">

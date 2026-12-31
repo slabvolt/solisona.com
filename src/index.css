@@ -322,11 +322,8 @@ h3 {
   padding: clamp(32px, 5vw, 72px) 0 var(--s-8);
 }
 
-.hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: var(--s-12);
-  align-items: center;
+.hero-intro {
+  max-width: 46rem;
 }
 
 .wordmark {
@@ -368,7 +365,7 @@ h3 {
 }
 
 .status-line {
-  margin: 18px 0 0;
+  margin: var(--s-4) 0 0;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   letter-spacing: 0.04em;
@@ -388,6 +385,7 @@ h3 {
 .chain button,
 .chip-btn,
 .seg-btn,
+.view-switch .seg-btn,
 .nav-toggle,
 .wave-pause {
   min-height: 44px;
@@ -450,6 +448,7 @@ h3 {
 .hero-stage {
   position: relative;
   min-height: 0;
+  margin-top: var(--s-8);
 }
 
 .hero-stage::before {
@@ -477,17 +476,30 @@ h3 {
   height: auto;
 }
 
-.hero-render img,
-.exploded-render img,
-.macro-render img {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  mask-composite: intersect;
+.diagram-frame {
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-stage);
+}
+
+.diagram-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-3);
+}
+
+.view-switch .seg-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
 }
 
 .spec-plate {
@@ -526,6 +538,7 @@ h3 {
   margin-top: 2px;
   color: var(--muted);
   font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .render-note {
@@ -535,6 +548,7 @@ h3 {
   font-size: 0.8125rem;
   letter-spacing: 0.02em;
   max-width: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .arch-render,
@@ -543,7 +557,7 @@ h3 {
 }
 
 .arch-render .studio-frame {
-  max-width: 920px;
+  max-width: none;
   margin-inline: auto;
 }
 
@@ -564,6 +578,10 @@ h3 {
   height: auto;
 }
 
+.sled-diagram text {
+  font-variant-numeric: tabular-nums;
+}
+
 .sled-caption {
   margin: var(--s-2) 0 0;
   color: var(--muted);
@@ -571,6 +589,7 @@ h3 {
   font-size: 0.8125rem;
   text-align: center;
   max-width: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .hero-wave {
@@ -589,6 +608,7 @@ h3 {
   font-size: 0.8125rem;
   letter-spacing: 0.04em;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .wave-pause {
@@ -630,11 +650,12 @@ h3 {
   max-width: 62ch;
 }
 
-.page-open {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: var(--s-12);
-  align-items: center;
+.page-open-copy {
+  max-width: 46rem;
+}
+
+.page-visual {
+  margin-top: var(--s-8);
 }
 
 .jump-list {
@@ -944,12 +965,20 @@ input[type="range"]:focus-visible {
   color: var(--muted);
 }
 
+.spec-list strong,
+.spec-list span {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 .spec-list strong {
   color: var(--text);
-  font-family: var(--font-mono);
   font-weight: 500;
   font-size: 0.86rem;
-  font-variant-numeric: tabular-nums;
+}
+
+.spec-list span {
+  font-size: 0.86rem;
 }
 
 .arch-grid {
@@ -1021,6 +1050,7 @@ input[type="range"]:focus-visible {
   color: var(--muted);
   font-size: 0.8125rem;
   letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .chip-row {
@@ -1215,6 +1245,7 @@ input[type="range"]:focus-visible {
   fill: #9bb3b8;
   font-family: var(--font-mono);
   font-size: 16px;
+  font-variant-numeric: tabular-nums;
 }
 
 .chart-band {
@@ -1307,6 +1338,7 @@ input[type="range"]:focus-visible {
   display: flex;
   justify-content: space-between;
   gap: 8px;
+  font-variant-numeric: tabular-nums;
 }
 
 .band-slider strong {
@@ -1329,6 +1361,7 @@ input[type="range"]:focus-visible {
   list-style: none;
   color: var(--muted);
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .legend-row svg {
@@ -1341,6 +1374,7 @@ input[type="range"]:focus-visible {
 
 .chart-html-labels {
   display: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .readout-4 {
@@ -1357,6 +1391,7 @@ input[type="range"]:focus-visible {
   white-space: nowrap;
   text-align: center;
   padding-inline: 6px;
+  font-variant-numeric: tabular-nums;
 }
 
 .mode-row,
@@ -1396,6 +1431,7 @@ input[type="range"]:focus-visible {
   margin: var(--s-3) 0;
   color: var(--muted);
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .stream-panel {
@@ -1477,6 +1513,10 @@ input[type="range"]:focus-visible {
 
 .spec-strip article {
   padding: var(--s-4) var(--s-4) var(--s-4) 0;
+}
+
+.spec-strip .muted {
+  font-variant-numeric: tabular-nums;
 }
 
 .spec-strip article + article {
@@ -1872,8 +1912,6 @@ input[type="range"]:focus-visible {
 }
 
 @media (max-width: 980px) {
-  .hero-grid,
-  .page-open,
   .beam-grid,
   .sled-grid,
   .arch-detail,
@@ -1889,14 +1927,16 @@ input[type="range"]:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .hero-grid > *,
-  .page-open > *,
   .beam-grid > *,
   .sled-grid > *,
   .arch-detail > *,
   .wdrc-grid > *,
   .instrument,
-  .panel {
+  .panel,
+  .hero-stage,
+  .hero-hardware,
+  .diagram-frame,
+  .index-feature {
     min-width: 0;
   }
 
@@ -2124,7 +2164,8 @@ input[type="range"]:focus-visible {
   .seg-btn:active,
   .nav-toggle:active,
   .wave-pause:active,
-  .index-row:active {
+  .index-row:active,
+  .view-switch .seg-btn:active {
     transform: none;
   }
 

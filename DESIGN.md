@@ -1,6 +1,6 @@
 # Solisona landing visual system
 
-Pinned by the landing brief and the reference composition. This surface uses matte charcoal, a small number of smoky-teal instrument surfaces, large studio renders, quiet hairlines, and seafoam reserved for actions and current selections.
+Pinned by the landing brief and the reference composition. This surface uses matte charcoal, a small number of smoky-teal instrument surfaces, conceptual engineering diagrams, quiet hairlines, and seafoam reserved for actions and current selections.
 
 ## Ground
 
@@ -38,4 +38,4 @@ Dark remains the default. The porcelain band is used only for the Home ear-safet
 
 ## Signature
 
-Studio concept renders of the translucent shell, blended into the charcoal canvas, plus dual acoustic waves and a dotted cardioid polar plot. The renders are concept images, not photographs of a built aid. Motion stops when `prefers-reduced-motion` is set. One ambient waveform loop remains on Home, with a Pause control. The beamformer waveform is a static trace.
+Conceptual engineering diagrams of the acoustic field, isometric 3-layer stack, and signal blueprint, framed on the charcoal canvas, plus dual acoustic waves and a dotted cardioid polar plot. The diagrams are architecture drawings, not photographs of a built aid. Motion stops when `prefers-reduced-motion` is set. One ambient waveform loop remains on Home, with a Pause control. The beamformer waveform is a static trace.

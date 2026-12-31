@@ -12,8 +12,8 @@ export function HomePage() {
   return (
     <>
       <section className="hero hero-enter" id="top">
-        <div className="wrap hero-grid">
-          <div>
+        <div className="wrap">
+          <div className="hero-intro">
             <h1 className="wordmark">
               <Wordmark />
             </h1>
@@ -69,18 +69,18 @@ export function HomePage() {
           <div className="index-layout">
             <Link className="index-feature" href="/hardware">
               <figure className="hero-hardware">
-                <div className="studio-frame exploded-render">
+                <div className="studio-frame diagram-frame">
                   <img
-                    src="/images/c3-exploded.jpg"
-                    alt="Exploded concept render of the translucent shell, dual-chip board, titanium spine, and detachable battery sled"
-                    width={1152}
-                    height={864}
+                    src="/images/solisona-modular-stack.png"
+                    alt="Isometric conceptual 3-layer stack showing the acoustic front-end, 6-layer DSP and BLE core, and modular power sled"
+                    width={1600}
+                    height={1100}
                     loading="lazy"
                     decoding="async"
                   />
                 </div>
                 <figcaption className="render-note">
-                  Exploded concept render. Not a photograph of a built aid.
+                  Conceptual 3-layer stack for the Rev A.3 board, sleds, and shell. Not a built unit.
                 </figcaption>
               </figure>
               <h3>Rev A.3 board, sleds, and shell</h3>
