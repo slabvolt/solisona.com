@@ -16,34 +16,37 @@ export function ClinicsPage() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="section section-tight">
         <div className="wrap">
-          <div className="clinic-grid">
-            <div className="glass clinic-card">
+          <div className="clinic-contact">
+            <div className="clinic-copy">
               <h2>Get in touch</h2>
               <p className="muted">
                 This site has no contact form and no published email address. Open a GitHub issue on
                 the hardware repository, or write to Stefan Norval on X.
               </p>
-              <div className="cta-row">
-                <a className="btn btn-primary" href={INTEREST_ISSUE}>
-                  Register interest on GitHub
-                </a>
-                <a className="btn btn-ghost" href={X_PROFILE}>
-                  Write to @j4mj4r on X
-                </a>
-              </div>
             </div>
-            <div className="glass clinic-card">
-              <h2>Scope and regulation</h2>
-              <p className="muted" style={{ marginBottom: 0 }}>
-                Solisona is an open-source research project at pre-bench stage. It is not a
-                certified or SAHPRA-registered medical device. Any future clinical deployment
-                requires formal regulatory and ISO 13485 compliance.
+            <div className="cta-row">
+              <a className="btn btn-primary" href={INTEREST_ISSUE}>
+                Register interest on GitHub
+              </a>
+              <a className="btn btn-ghost" href={X_PROFILE}>
+                Write to @j4mj4r on X
+              </a>
+            </div>
+            <div className="safety-notice clinic-reg" role="note">
+              <p>
+                <strong>Scope and regulation.</strong> Solisona is an open-source research project
+                at pre-bench stage. It is not a certified or SAHPRA-registered medical device. Any
+                future clinical deployment requires formal regulatory and ISO 13485 compliance.
               </p>
             </div>
-            <div className="glass clinic-card clinic-span">
+          </div>
+          <div className="clinic-split">
+            <div>
               <h2>Fitting curves for clinic review</h2>
+            </div>
+            <div>
               <p className="muted">
                 The hardware page has a teaching 8-band LR4 WDRC explorer with left and right
                 audiograms, soft / speech / loud curves, and the 100 dB SPL default MPO. It is
@@ -51,7 +54,7 @@ export function ClinicsPage() {
                 Comfort 0x0008, is at app.solisona.com.
               </p>
               <div className="cta-row">
-                <Link className="btn btn-primary" href="/hardware#wdrc">
+                <Link className="btn btn-ghost" href="/hardware#wdrc">
                   Open the WDRC explorer
                 </Link>
                 <a className="btn btn-ghost" href={APP_DEMO_URL} target="_blank" rel="noopener noreferrer">

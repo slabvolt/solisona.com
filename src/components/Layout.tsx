@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { APP_DEMO_URL, GITHUB } from "../config";
 import { Link, useRouter } from "../router";
 import { Wordmark } from "./Wordmark";
@@ -14,6 +14,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const { path } = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
+  const headerRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -22,18 +25,56 @@ export function Layout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!menuOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        toggleRef.current?.focus();
+      }
+    };
+    const onPointer = (event: PointerEvent) => {
+      const header = headerRef.current;
+      if (header && event.target instanceof Node && !header.contains(event.target)) {
+        setMenuOpen(false);
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPointer);
+    };
   }, [menuOpen]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 981px)");
+    const onChange = () => {
+      if (media.matches) setMenuOpen(false);
+    };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
 
   return (
     <>
-      <a className="skip" href="#main">
+      <a
+        className="skip"
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          mainRef.current?.focus();
+        }}
+      >
         Skip to content
       </a>
-      <header className="site-header">
+      <header
+        className="site-header"
+        ref={headerRef}
+        onBlur={(event) => {
+          if (!menuOpen) return;
+          const next = event.relatedTarget;
+          if (next instanceof Node && headerRef.current?.contains(next)) return;
+          setMenuOpen(false);
+        }}
+      >
         <div className="wrap header-row">
           <Link className="brand" href="/">
             <span className="brand-mark">
@@ -42,6 +83,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <span className="brand-sub">Open source hearing aid</span>
           </Link>
           <button
+            ref={toggleRef}
             className="nav-toggle"
             type="button"
             aria-expanded={menuOpen}
@@ -63,6 +105,9 @@ export function Layout({ children }: { children: ReactNode }) {
                   href={item.href}
                   className={active ? "nav-link is-active" : "nav-link"}
                   aria-current={active ? "page" : undefined}
+                  onClick={() => {
+                    if (active) setMenuOpen(false);
+                  }}
                 >
                   {item.label}
                 </Link>
@@ -91,11 +136,28 @@ export function Layout({ children }: { children: ReactNode }) {
           </p>
         </div>
       </div>
-      <main id="main">{children}</main>
+      <main id="main" ref={mainRef} tabIndex={-1}>
+        {children}
+      </main>
       <footer className="site-footer">
         <div className="wrap">
-          <div className="footer-wordmark">
-            <Wordmark />
+          <div className="footer-top">
+            <div>
+              <div className="footer-wordmark">
+                <Wordmark />
+              </div>
+              <p className="footer-licence">AGPL-3.0-or-later</p>
+            </div>
+            <nav className="footer-nav" aria-label="Footer">
+              {NAV.map((item) => (
+                <Link key={item.href} href={item.href}>
+                  {item.label}
+                </Link>
+              ))}
+              <a href={APP_DEMO_URL} target="_blank" rel="noopener noreferrer">
+                App demo
+              </a>
+            </nav>
           </div>
           <div className="pillars">
             <div className="pillar">
@@ -120,8 +182,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <a href={GITHUB}>github.com/slabvolt/solisona</a>. Companion app demo at{" "}
             <a href={APP_DEMO_URL} target="_blank" rel="noopener noreferrer">
               app.solisona.com
-            </a>
-            .
+            </a>.
           </p>
         </div>
       </footer>
