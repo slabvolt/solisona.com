@@ -12,8 +12,8 @@ export function HomePage() {
   return (
     <>
       <section className="hero hero-enter" id="top">
-        <div className="wrap hero-grid">
-          <div>
+        <div className="wrap">
+          <div className="hero-intro">
             <h1 className="wordmark">
               <Wordmark />
             </h1>

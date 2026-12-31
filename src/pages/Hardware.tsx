@@ -20,8 +20,8 @@ export function HardwarePage() {
   return (
     <>
       <section className="page-hero">
-        <div className="wrap page-open">
-          <div>
+        <div className="wrap">
+          <div className="page-open-copy">
             <p className="section-kicker">Rev A.3 wearable</p>
             <h1>Hardware that can be opened, swapped, and repaired.</h1>
             <p className="lede">
@@ -37,7 +37,9 @@ export function HardwarePage() {
               ))}
             </ul>
           </div>
-          <HardwareScene variant="gallery" />
+          <div className="page-visual">
+            <HardwareScene variant="gallery" />
+          </div>
         </div>
       </section>
 

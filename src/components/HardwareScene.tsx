@@ -25,8 +25,7 @@ const GALLERY_VIEWS = [
     label: "Acoustic field",
     src: "/images/solisona-acoustic-field.png",
     alt: "Conceptual acoustic field diagram of the 11 mm dual-mic cardioid pair, with overlapping teal waveforms from 250 Hz to 8 kHz",
-    caption:
-      "Conceptual acoustic field for the 11 mm dual-mic cardioid and 8-band WDRC. Not a photograph of a built aid.",
+    caption: "Conceptual acoustic field for the 11 mm dual-mic cardioid. Not a built aid.",
   },
   {
     id: "stack",
