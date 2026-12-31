@@ -37,7 +37,7 @@ export function HardwarePage() {
               ))}
             </ul>
           </div>
-          <HardwareScene />
+          <HardwareScene variant="gallery" />
         </div>
       </section>
 
@@ -114,8 +114,8 @@ export function HardwarePage() {
           <p className="detail-title">Sealed shell</p>
           <p className="muted">
             The Rev A.3 shell is a sealed zero-rocker enclosure, screwed, with a silicone seam
-            gasket. The exploded and titanium-spine images on this page are studio concept
-            renders, not photographs of a built aid. Shell CAD is in <a href={CAD_TREE}>cad/</a>.
+            gasket. The architecture diagrams on this page are conceptual engineering drawings,
+            not photographs of a built aid. Shell CAD is in <a href={CAD_TREE}>cad/</a>.
             No IP or ingress rating is claimed. Try the fitting curves in the{" "}
             <Link href="/hardware#wdrc">WDRC explorer</Link> or the full browser simulator at{" "}
             <a href={APP_DEMO_URL} target="_blank" rel="noopener noreferrer">

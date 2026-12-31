@@ -388,6 +388,7 @@ h3 {
 .chain button,
 .chip-btn,
 .seg-btn,
+.view-switch .seg-btn,
 .nav-toggle,
 .wave-pause {
   min-height: 44px;
@@ -477,17 +478,30 @@ h3 {
   height: auto;
 }
 
-.hero-render img,
-.exploded-render img,
-.macro-render img {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  mask-composite: intersect;
+.diagram-frame {
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-stage);
+}
+
+.diagram-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-3);
+}
+
+.view-switch .seg-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
 }
 
 .spec-plate {
@@ -1896,7 +1910,11 @@ input[type="range"]:focus-visible {
   .arch-detail > *,
   .wdrc-grid > *,
   .instrument,
-  .panel {
+  .panel,
+  .hero-stage,
+  .hero-hardware,
+  .diagram-frame,
+  .index-feature {
     min-width: 0;
   }
 
@@ -2124,7 +2142,8 @@ input[type="range"]:focus-visible {
   .seg-btn:active,
   .nav-toggle:active,
   .wave-pause:active,
-  .index-row:active {
+  .index-row:active,
+  .view-switch .seg-btn:active {
     transform: none;
   }
 
