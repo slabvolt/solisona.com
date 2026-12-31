@@ -9,7 +9,7 @@ const CHIPS = [
   { label: "nRF5340", detail: "Bluetooth SoC" },
 ] as const;
 
-export function HardwareScene() {
+export function HardwareScene({ priority = false }: { priority?: boolean }) {
   return (
     <figure className="hero-hardware">
       <div className="studio-frame hero-render">
@@ -18,11 +18,13 @@ export function HardwareScene() {
           alt="Concept render of the Solisona behind-the-ear shell in translucent smoky teal, with a brushed titanium spine and a detachable battery module"
           width={1152}
           height={864}
+          decoding="async"
+          fetchPriority={priority ? "high" : "auto"}
         />
       </div>
-      <ul className="callout-row">
+      <ul className="spec-plate">
         {[...SLEDS, ...CHIPS].map((item) => (
-          <li key={item.label} className="callout-pill">
+          <li key={item.label}>
             <strong>{item.label}</strong>
             <span>{item.detail}</span>
           </li>

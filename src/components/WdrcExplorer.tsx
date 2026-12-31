@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { APP_DEMO_URL } from "../config";
+import { useDetailFade } from "../hooks";
 import {
   AUDIOGRAM_FREQS,
   AUDIOGRAM_MAX_DB_HL,
@@ -31,11 +32,22 @@ function audiogramPath(values: number[], xOf: (i: number) => number, yOf: (db: n
   return values.map((db, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)} ${yOf(db).toFixed(1)}`).join(" ");
 }
 
+function FreqLabels() {
+  return (
+    <div className="chart-html-labels" aria-hidden="true">
+      {AUDIOGRAM_FREQS.map((hz) => (
+        <span key={hz}>{formatHz(hz)}</span>
+      ))}
+    </div>
+  );
+}
+
 export function WdrcExplorer() {
   const [presetId, setPresetId] = useState("mild-hf");
   const [ear, setEar] = useState<Ear>("left");
   const [bandIndex, setBandIndex] = useState(4);
   const [audiogram, setAudiogram] = useState<Audiogram>(() => cloneAudiogram(PRESETS["mild-hf"].audiogram));
+  const chartFade = useDetailFade<HTMLDivElement>(`${presetId}-${ear}`);
 
   const bands = useMemo(() => fitEar(audiogram[ear]), [audiogram, ear]);
   const band = bands[bandIndex] ?? bands[0];
@@ -58,20 +70,21 @@ export function WdrcExplorer() {
     });
   };
 
-  const agM = { l: 42, r: 16, t: 16, b: 36 };
+  const agM = { l: 52, r: 16, t: 16, b: 36 };
   const agPw = AG_W - agM.l - agM.r;
   const agPh = AG_H - agM.t - agM.b;
   const agX = (i: number) => agM.l + ((i + 0.5) / AUDIOGRAM_FREQS.length) * agPw;
   const agY = (db: number) =>
     agM.t + ((db - AUDIOGRAM_MIN_DB_HL) / (AUDIOGRAM_MAX_DB_HL - AUDIOGRAM_MIN_DB_HL)) * agPh;
+  const bandHalf = agPw / AUDIOGRAM_FREQS.length / 2;
 
-  const frM = { l: 42, r: 16, t: 16, b: 36 };
+  const frM = { l: 52, r: 16, t: 16, b: 36 };
   const frPw = FR_W - frM.l - frM.r;
   const frPh = FR_H - frM.t - frM.b;
   const frX = (i: number) => frM.l + ((i + 0.5) / AUDIOGRAM_FREQS.length) * frPw;
   const frY = (gain: number) => frM.t + frPh - ((gain + 5) / 55) * frPh;
 
-  const ioM = { l: 42, r: 16, t: 16, b: 36 };
+  const ioM = { l: 52, r: 16, t: 16, b: 36 };
   const ioPw = IO_W - ioM.l - ioM.r;
   const ioPh = IO_H - ioM.t - ioM.b;
   const ioX = (v: number) => ioM.l + ((v - 20) / 80) * ioPw;
@@ -85,14 +98,16 @@ export function WdrcExplorer() {
     return pts.join(" ");
   })();
 
-  const curveColors = ["#64E3D6", "#4FD1C5", "#F0C7A8"] as const;
+  const curveClass = ["curve-soft", "curve-speech", "curve-loud"] as const;
 
   return (
     <section className="section" id="wdrc">
       <div className="wrap">
-        <div className="section-head">
-          <p className="section-kicker">8-band LR4 WDRC</p>
-          <h2>Self-fitting explorer for the planned ADAU1787 path.</h2>
+        <div className="section-head section-head-split">
+          <div>
+            <p className="section-kicker">8-band LR4 WDRC</p>
+            <h2>Self-fitting explorer for the planned ADAU1787 path.</h2>
+          </div>
           <p className="muted">
             Eight Linkwitz-Riley 4th-order bands sit on the audiogram centres 250 Hz to 8 kHz.
             Soft, speech, and loud curves update as the left or right thresholds change. The gain
@@ -112,13 +127,12 @@ export function WdrcExplorer() {
         </div>
 
         <div className="explorer-toolbar">
-          <div className="seg" role="tablist" aria-label="Ear">
+          <div className="seg" role="group" aria-label="Ear">
             {(["left", "right"] as const).map((side) => (
               <button
                 key={side}
                 type="button"
-                role="tab"
-                aria-selected={ear === side}
+                aria-pressed={ear === side}
                 className={ear === side ? "seg-btn is-active" : "seg-btn"}
                 onClick={() => setEar(side)}
               >
@@ -126,7 +140,7 @@ export function WdrcExplorer() {
               </button>
             ))}
           </div>
-          <div className="preset-row" role="list">
+          <div className="preset-row" role="group" aria-label="Audiogram preset">
             {PRESET_IDS.map((id) => (
               <button
                 key={id}
@@ -138,13 +152,25 @@ export function WdrcExplorer() {
                 {PRESETS[id].label}
               </button>
             ))}
+            {presetId === "custom" ? (
+              <button type="button" className="chip-btn is-active" aria-pressed="true">
+                Custom
+              </button>
+            ) : null}
           </div>
         </div>
 
-        <div className="wdrc-grid">
-          <div className="glass panel">
+        <div className="wdrc-grid" ref={chartFade}>
+          <div className="instrument panel">
             <p className="detail-title">Audiogram, {ear} ear</p>
             <svg className="chart" viewBox={`0 0 ${AG_W} ${AG_H}`} role="img" aria-label={`${ear} ear audiogram`}>
+              <rect
+                className="chart-band"
+                x={agX(bandIndex) - bandHalf}
+                y={agM.t}
+                width={bandHalf * 2}
+                height={agPh}
+              />
               {[0, 20, 40, 60, 80, 100, 120].map((db) => (
                 <g key={db}>
                   <line x1={agM.l} x2={agM.l + agPw} y1={agY(db)} y2={agY(db)} className="chart-grid" />
@@ -161,8 +187,14 @@ export function WdrcExplorer() {
                   </text>
                 </g>
               ))}
-              <path d={audiogramPath(audiogram.left, agX, agY)} className="chart-line-left" />
-              <path d={audiogramPath(audiogram.right, agX, agY)} className="chart-line-right" />
+              <path
+                d={audiogramPath(audiogram.left, agX, agY)}
+                className={ear === "left" ? "chart-line-left" : "chart-line-left chart-line-idle"}
+              />
+              <path
+                d={audiogramPath(audiogram.right, agX, agY)}
+                className={ear === "right" ? "chart-line-right" : "chart-line-right chart-line-idle"}
+              />
               {audiogram[ear].map((db, i) => (
                 <circle
                   key={`${ear}-${AUDIOGRAM_FREQS[i]}`}
@@ -173,6 +205,7 @@ export function WdrcExplorer() {
                 />
               ))}
             </svg>
+            <FreqLabels />
             <div className="band-sliders">
               {AUDIOGRAM_FREQS.map((hz, i) => (
                 <label key={hz} className={i === bandIndex ? "band-slider is-active" : "band-slider"}>
@@ -197,13 +230,20 @@ export function WdrcExplorer() {
             </div>
           </div>
 
-          <div className="glass panel">
+          <div className="instrument panel">
             <p className="detail-title">Soft / speech / loud gain</p>
             <p className="muted">
               Insertion gain at 50, 65, and 80 dB SPL for the selected ear. Compression ratio
               follows hearing loss and is capped at 3.2 in this research fitter.
             </p>
             <svg className="chart" viewBox={`0 0 ${FR_W} ${FR_H}`} role="img" aria-label="Frequency response at 50, 65, and 80 dB SPL">
+              <rect
+                className="chart-band"
+                x={frX(bandIndex) - frPw / AUDIOGRAM_FREQS.length / 2}
+                y={frM.t}
+                width={frPw / AUDIOGRAM_FREQS.length}
+                height={frPh}
+              />
               {[0, 10, 20, 30, 40].map((gain) => (
                 <g key={gain}>
                   <line x1={frM.l} x2={frM.l + frPw} y1={frY(gain)} y2={frY(gain)} className="chart-grid" />
@@ -221,21 +261,44 @@ export function WdrcExplorer() {
                 const d = bands
                   .map((item, i) => `${i === 0 ? "M" : "L"}${frX(i).toFixed(1)} ${frY(gainForLevel(level, item)).toFixed(1)}`)
                   .join(" ");
-                return <path key={level} d={d} fill="none" stroke={curveColors[curve]} strokeWidth={2} />;
+                return <path key={level} d={d} className={curveClass[curve]} />;
               })}
             </svg>
+            <FreqLabels />
             <ul className="legend-row">
               <li>
-                <i style={{ background: curveColors[0] }} /> Soft 50 dB SPL
+                <svg viewBox="0 0 28 10" aria-hidden="true">
+                  <line x1="0" y1="5" x2="28" y2="5" className="curve-soft" />
+                </svg>
+                Soft 50 dB SPL
               </li>
               <li>
-                <i style={{ background: curveColors[1] }} /> Speech 65 dB SPL
+                <svg viewBox="0 0 28 10" aria-hidden="true">
+                  <line x1="0" y1="5" x2="28" y2="5" className="curve-speech" />
+                </svg>
+                Speech 65 dB SPL
               </li>
               <li>
-                <i style={{ background: curveColors[2] }} /> Loud 80 dB SPL
+                <svg viewBox="0 0 28 10" aria-hidden="true">
+                  <line x1="0" y1="5" x2="28" y2="5" className="curve-loud" />
+                </svg>
+                Loud 80 dB SPL
               </li>
             </ul>
 
+            <div className="band-pills" role="group" aria-label="WDRC band">
+              {bands.map((item, i) => (
+                <button
+                  key={item.centreHz}
+                  type="button"
+                  className={i === bandIndex ? "seg-btn is-active" : "seg-btn"}
+                  aria-pressed={i === bandIndex}
+                  onClick={() => setBandIndex(i)}
+                >
+                  {formatHz(item.centreHz)}
+                </button>
+              ))}
+            </div>
             <p className="detail-title">Input-output, {formatHz(band.centreHz)}</p>
             <svg className="chart" viewBox={`0 0 ${IO_W} ${IO_H}`} role="img" aria-label={`Input-output curve for ${formatHz(band.centreHz)}`}>
               {[20, 40, 60, 80, 100, 120].map((tick) => (
@@ -253,13 +316,16 @@ export function WdrcExplorer() {
               <text x={ioM.l + 8} y={ioY(ceiling) - 6} className="chart-label">
                 MPO {ceiling.toFixed(1)}
               </text>
+              <text x={ioM.l + ioPw - 4} y={ioY(MAX_MPO_DB_SPL) + 16} textAnchor="end" className="chart-label">
+                110 dB SPL hard cap
+              </text>
             </svg>
             <dl className="readout readout-4">
               <div>
                 <dt>CR</dt>
                 <dd>{band.compressionRatio.toFixed(2)}</dd>
               </div>
-              <div>
+              <div className="is-principal">
                 <dt>Soft gain</dt>
                 <dd>{band.gainSoftDb.toFixed(1)} dB</dd>
               </div>
@@ -272,25 +338,12 @@ export function WdrcExplorer() {
                 <dd>{band.mpoDbSpl.toFixed(1)} dB</dd>
               </div>
             </dl>
-            <div className="band-pills" role="tablist" aria-label="WDRC band">
-              {bands.map((item, i) => (
-                <button
-                  key={item.centreHz}
-                  type="button"
-                  className={i === bandIndex ? "seg-btn is-active" : "seg-btn"}
-                  aria-selected={i === bandIndex}
-                  onClick={() => setBandIndex(i)}
-                >
-                  {formatHz(item.centreHz)}
-                </button>
-              ))}
-            </div>
             <div className="cta-row">
               <a className="btn btn-primary" href={APP_DEMO_URL} target="_blank" rel="noopener noreferrer">
                 Open the full simulator
               </a>
             </div>
-            <p className="muted" style={{ marginBottom: 0 }}>
+            <p className="muted">
               The browser simulator at app.solisona.com carries Blend 0x0007 and Comfort 0x0008.
               This page is a teaching view of the fitting curves.
             </p>

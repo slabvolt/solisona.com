@@ -4,6 +4,7 @@ import { SledDiagram } from "./SledDiagram";
 const HA_MW = 11.7;
 const STREAM_MW = 27.8;
 const WEAR_HOURS = 12;
+const BAR_MAX_H = 60;
 
 const SLEDS = [
   {
@@ -70,9 +71,11 @@ export function BatteryExplorer() {
   return (
     <section className="section" id="power">
       <div className="wrap">
-        <div className="section-head">
-          <p className="section-kicker">Modular power</p>
-          <h2>Three sleds. One shell. No glued battery.</h2>
+        <div className="section-head section-head-split">
+          <div>
+            <p className="section-kicker">Modular power</p>
+            <h2>Three sleds. One shell. No glued battery.</h2>
+          </div>
           <p className="muted">
             The Rev A.3 shell docks a swappable sled on J1 Option B: three flat B.Cu ENIG target
             pads that mate with the CAD side-entry wiping-spring pocket. The pad signals are
@@ -84,88 +87,106 @@ export function BatteryExplorer() {
           </p>
         </div>
 
-        <div className="glass panel stream-panel">
-          <label className="stream-label" htmlFor="ble-stream-hours">
-            BLE Audio streaming
-            <strong>{streamHours.toFixed(1)} h/day</strong>
-          </label>
-          <input
-            id="ble-stream-hours"
-            className="angle-slider"
-            type="range"
-            min={0}
-            max={6}
-            step={0.5}
-            value={streamHours}
-            onChange={(event) => setStreamHours(Number(event.target.value))}
-          />
-          <p className="muted">
-            Mix is hours of calls or music in a 12 h wear day. Runtime figures are datasheet
-            estimates from the optimised power budget. They have not been measured on hardware.
-          </p>
-          <div className="runtime-grid">
-            {runtimes.map((item) => (
-              <article key={item.id} className={item.id === active ? "runtime-card is-active" : "runtime-card"}>
-                <p className="section-kicker">{item.name}</p>
-                <p className="stat-value">
-                  {item.hours.toFixed(1)} h
-                  {item.typical !== null ? ` / ${item.typical.toFixed(1)} h` : ""}
-                </p>
-                <p className="muted">
-                  {item.typical !== null
-                    ? "Nominal / typical estimated runtime"
-                    : "Estimated hearing-aid runtime"}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-
-        <div className="sled-grid">
-          <div className="sled-tabs" role="tablist" aria-label="Battery sleds">
-            {SLEDS.map((item) => (
-              <button
-                key={item.id}
-                className="sled-tab"
-                role="tab"
-                aria-selected={item.id === active}
-                onClick={() => setActive(item.id)}
-              >
-                <strong>{item.name}</strong>
-                <span>{item.summary}</span>
-              </button>
-            ))}
-          </div>
-          <div className="glass panel">
-            <div className="sled-stage">
-              <SledDiagram id={sled.id} />
+        <div className="instrument panel">
+          <div className="sled-grid">
+            <div className="sled-tabs" role="group" aria-label="Battery sleds">
+              {SLEDS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="sled-tab"
+                  aria-pressed={item.id === active}
+                  onClick={() => setActive(item.id)}
+                >
+                  <strong>{item.name}</strong>
+                  <span>{item.summary}</span>
+                </button>
+              ))}
             </div>
-            <p className="detail-title">{sled.name}</p>
-            <ul className="spec-list">
-              <li>
-                <strong>Chemistry</strong>
-                <span>{sled.chemistry}</span>
-              </li>
-              <li>
-                <strong>Service</strong>
-                <span>{sled.door}</span>
-              </li>
-              <li>
-                <strong>Interface</strong>
-                <span>{sled.dock}</span>
-              </li>
-              <li>
-                <strong>Runtime</strong>
-                <span>
-                  {runtimeHours(sled.baselineH, streamHours).toFixed(1)} h
-                  {"typicalH" in sled
-                    ? ` nominal / ${runtimeHours(sled.typicalH, streamHours).toFixed(1)} h typical`
-                    : ""}{" "}
-                  at {streamHours.toFixed(1)} h/day BLE Audio. {sled.usableNote}
-                </span>
-              </li>
-            </ul>
-            <p className="muted">{sled.note}</p>
+            <div>
+              <div className="sled-stage">
+                <div className="sled-swap is-entering" key={sled.id}>
+                  <SledDiagram id={sled.id} />
+                </div>
+              </div>
+              <p className="sled-caption">VBAT_IN/VBUS, SLED_ID, GND · 1.27 mm pitch, Option B</p>
+              <p className="detail-title">{sled.name}</p>
+              <ul className="spec-list">
+                <li>
+                  <strong>Chemistry</strong>
+                  <span>{sled.chemistry}</span>
+                </li>
+                <li>
+                  <strong>Service</strong>
+                  <span>{sled.door}</span>
+                </li>
+                <li>
+                  <strong>Interface</strong>
+                  <span>{sled.dock}</span>
+                </li>
+                <li>
+                  <strong>Runtime</strong>
+                  <span>
+                    {runtimeHours(sled.baselineH, streamHours).toFixed(1)} h
+                    {"typicalH" in sled
+                      ? ` nominal / ${runtimeHours(sled.typicalH, streamHours).toFixed(1)} h typical`
+                      : ""}{" "}
+                    at {streamHours.toFixed(1)} h/day BLE Audio. {sled.usableNote}
+                  </span>
+                </li>
+              </ul>
+              <p className="muted">{sled.note}</p>
+            </div>
+          </div>
+
+          <div className="stream-panel">
+            <label className="stream-label" htmlFor="ble-stream-hours">
+              BLE Audio streaming
+              <strong>{streamHours.toFixed(1)} h/day</strong>
+            </label>
+            <input
+              id="ble-stream-hours"
+              className="angle-slider"
+              type="range"
+              min={0}
+              max={6}
+              step={0.5}
+              value={streamHours}
+              onChange={(event) => setStreamHours(Number(event.target.value))}
+            />
+            <div className="stream-ends">
+              <span>0 h</span>
+              <span>6 h</span>
+            </div>
+            <p className="muted">
+              Mix is hours of calls or music in a 12 h wear day. Runtime figures are datasheet
+              estimates from the optimised power budget. They have not been measured on hardware.
+            </p>
+            <table className="runtime-table">
+              <thead>
+                <tr>
+                  <th>Sled</th>
+                  <th className="num">Runtime</th>
+                </tr>
+              </thead>
+              <tbody>
+                {runtimes.map((item) => (
+                  <tr key={item.id} className={item.id === active ? "is-selected" : undefined}>
+                    <td>
+                      {item.name}
+                      {item.id === active ? " (selected)" : ""}
+                      <span className="runtime-bar" aria-hidden="true">
+                        <span style={{ width: `${Math.min(100, (item.hours / BAR_MAX_H) * 100)}%` }} />
+                      </span>
+                    </td>
+                    <td className="num">
+                      {item.hours.toFixed(1)} h
+                      {item.typical !== null ? ` / ${item.typical.toFixed(1)} h` : ""}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>

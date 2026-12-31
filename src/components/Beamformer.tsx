@@ -9,10 +9,8 @@ import {
   wrapSigned,
   type BeamMode,
 } from "../dsp";
-import { usePrefersReducedMotion } from "../hooks";
+import { useFontsReady, usePrefersReducedMotion } from "../hooks";
 import { Waveform } from "./Waveform";
-
-const SIZE = 420;
 
 const MODES: { id: BeamMode; label: string }[] = [
   { id: "omni", label: "Omnidirectional" },
@@ -21,11 +19,17 @@ const MODES: { id: BeamMode; label: string }[] = [
   { id: "gsc", label: "Adaptive GSC" },
 ];
 
-function angleFromPointer(event: PointerEvent<HTMLCanvasElement>, canvas: HTMLCanvasElement): number {
-  const rect = canvas.getBoundingClientRect();
-  const x = ((event.clientX - rect.left) / rect.width) * SIZE - SIZE / 2;
-  const y = ((event.clientY - rect.top) / rect.height) * SIZE - SIZE / 2;
-  return wrapSigned(Math.atan2(x, -y));
+function samplePattern(steer: number, mode: BeamMode, noiseAngles: number[]): number[] {
+  const values: number[] = [];
+  for (let i = 0; i <= 180; i += 1) {
+    const world = (i / 180) * Math.PI * 2;
+    values.push(patternGain(world - steer, mode, noiseAngles));
+  }
+  return values;
+}
+
+function easeOut(t: number): number {
+  return 1 - (1 - t) ** 3;
 }
 
 export function Beamformer() {
@@ -33,7 +37,17 @@ export function Beamformer() {
   const [steer, setSteer] = useState(0);
   const [mode, setMode] = useState<BeamMode>("cardioid");
   const [activeIds, setActiveIds] = useState<string[]>(() => NOISE_SOURCES.map((source) => source.id));
+  const [highlightId, setHighlightId] = useState<string | null>(null);
   const reduced = usePrefersReducedMotion();
+  const fontsReady = useFontsReady();
+  const pointerId = useRef<number | null>(null);
+  const dragOrigin = useRef<{ x: number; y: number } | null>(null);
+  const dragging = useRef(false);
+  const displayed = useRef<number[] | null>(null);
+  const animFrom = useRef<number[] | null>(null);
+  const animStart = useRef(0);
+  const raf = useRef(0);
+  const interpolate = useRef(false);
 
   const activeNoise = useMemo(
     () => NOISE_SOURCES.filter((source) => activeIds.includes(source.id)),
@@ -48,6 +62,10 @@ export function Beamformer() {
   const degrees = signedDeg(steer);
   const snr = snrGainDb(mode, steer, activeNoise);
   const rearDb = rearAttenuationDb(mode, noiseAngles);
+  const targetPattern = useMemo(
+    () => samplePattern(steer, mode, noiseAngles),
+    [steer, mode, noiseAngles],
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -55,104 +73,213 @@ export function Beamformer() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = SIZE * dpr;
-    canvas.height = SIZE * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, SIZE, SIZE);
+    const draw = (gains: number[]) => {
+      const css = canvas.clientWidth || 420;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const next = Math.floor(css * dpr);
+      if (canvas.width !== next || canvas.height !== next) {
+        canvas.width = next;
+        canvas.height = next;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, css, css);
 
-    const cx = SIZE / 2;
-    const cy = SIZE / 2;
-    const radius = 150;
+      const cx = css / 2;
+      const cy = css / 2;
+      const radius = css * 0.357;
 
-    ctx.strokeStyle = "rgba(155, 179, 184, 0.28)";
-    ctx.lineWidth = 1;
-    for (let ring = 1; ring <= 4; ring += 1) {
+      ctx.strokeStyle = "rgba(155, 179, 184, 0.28)";
+      ctx.lineWidth = 1;
+      for (let ring = 1; ring <= 4; ring += 1) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, (radius * ring) / 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "rgba(155, 179, 184, 0.7)";
+      for (let i = 0; i < 72; i += 1) {
+        const a = (i / 72) * Math.PI * 2;
+        const x = cx + Math.sin(a) * radius;
+        const y = cy - Math.cos(a) * radius;
+        ctx.beginPath();
+        ctx.arc(x, y, 1.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       ctx.beginPath();
-      ctx.arc(cx, cy, (radius * ring) / 4, 0, Math.PI * 2);
+      for (let i = 0; i <= 180; i += 1) {
+        const world = (i / 180) * Math.PI * 2;
+        const g = gains[i] ?? 0;
+        const x = cx + Math.sin(world) * radius * Math.min(g, 1.15);
+        const y = cy - Math.cos(world) * radius * Math.min(g, 1.15);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(79, 209, 197, 0.16)";
+      ctx.fill();
+      ctx.strokeStyle = "#64E3D6";
+      ctx.lineWidth = 1.6;
       ctx.stroke();
-    }
 
-    ctx.fillStyle = "rgba(155, 179, 184, 0.7)";
-    for (let i = 0; i < 72; i += 1) {
-      const a = (i / 72) * Math.PI * 2;
-      const x = cx + Math.sin(a) * radius;
-      const y = cy - Math.cos(a) * radius;
+      for (const source of NOISE_SOURCES) {
+        const a = (source.angleDeg * Math.PI) / 180;
+        const on = activeIds.includes(source.id);
+        const hot = highlightId === source.id;
+        const x = cx + Math.sin(a) * (radius + 8);
+        const y = cy - Math.cos(a) * (radius + 8);
+        ctx.beginPath();
+        ctx.arc(x, y, hot ? 8 : on ? 6 : 5, 0, Math.PI * 2);
+        if (on) {
+          ctx.fillStyle = "#F0C7A8";
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = "rgba(238, 244, 245, 0.72)";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+        if (hot) {
+          ctx.beginPath();
+          ctx.arc(x, y, 12, 0, Math.PI * 2);
+          ctx.strokeStyle = "#64E3D6";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = "#EEF4F5";
+          ctx.font = "12px Jost, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(source.label, cx, css - 18);
+        }
+      }
+
+      const sx = cx + Math.sin(steer) * (radius + 18);
+      const sy = cy - Math.cos(steer) * (radius + 18);
       ctx.beginPath();
-      ctx.arc(x, y, 1.15, 0, Math.PI * 2);
-      ctx.fill();
-    }
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(sx, sy);
+      ctx.strokeStyle = "rgba(238, 244, 245, 0.55)";
+      ctx.stroke();
 
-    ctx.beginPath();
-    for (let i = 0; i <= 180; i += 1) {
-      const world = (i / 180) * Math.PI * 2;
-      const g = patternGain(world - steer, mode, noiseAngles);
-      const x = cx + Math.sin(world) * radius * Math.min(g, 1.15);
-      const y = cy - Math.cos(world) * radius * Math.min(g, 1.15);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fillStyle = "rgba(79, 209, 197, 0.16)";
-    ctx.fill();
-    ctx.strokeStyle = "#64E3D6";
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    for (const source of NOISE_SOURCES) {
-      const a = (source.angleDeg * Math.PI) / 180;
-      const on = activeIds.includes(source.id);
-      const x = cx + Math.sin(a) * (radius + 8);
-      const y = cy - Math.cos(a) * (radius + 8);
       ctx.beginPath();
-      ctx.arc(x, y, on ? 6 : 4, 0, Math.PI * 2);
-      ctx.fillStyle = on ? "#F0C7A8" : "rgba(155, 179, 184, 0.35)";
+      ctx.arc(sx, sy, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#EEF4F5";
       ctx.fill();
-    }
+      ctx.strokeStyle = "#4FD1C5";
+      ctx.stroke();
 
-    const sx = cx + Math.sin(steer) * (radius + 18);
-    const sy = cy - Math.cos(steer) * (radius + 18);
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(sx, sy);
-    ctx.strokeStyle = "rgba(238, 244, 245, 0.55)";
-    ctx.stroke();
+      ctx.fillStyle = "#9BB3B8";
+      ctx.font = "12px JetBrains Mono, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("FRONT", cx, 22);
+      ctx.fillText("REAR", cx, css - 8);
+      ctx.fillText("11 mm", cx, cy + 4);
 
-    ctx.beginPath();
-    ctx.arc(sx, sy, 7, 0, Math.PI * 2);
-    ctx.fillStyle = "#EEF4F5";
-    ctx.fill();
-    ctx.strokeStyle = "#4FD1C5";
-    ctx.stroke();
+      ctx.fillStyle = "#EEF4F5";
+      ctx.beginPath();
+      ctx.arc(cx, cy - 10, 3, 0, Math.PI * 2);
+      ctx.arc(cx, cy + 10, 3, 0, Math.PI * 2);
+      ctx.fill();
+    };
 
-    ctx.fillStyle = "#9BB3B8";
-    ctx.font = "11px JetBrains Mono, monospace";
-    ctx.textAlign = "center";
-    ctx.fillText("FRONT", cx, 28);
-    ctx.fillText("REAR", cx, SIZE - 16);
-    ctx.fillText("11 mm", cx, cy + 4);
+    const tick = (now: number) => {
+      const target = targetPattern;
+      if (!interpolate.current || reduced || !animFrom.current) {
+        displayed.current = target;
+        draw(target);
+        return;
+      }
+      const t = Math.min(1, (now - animStart.current) / 220);
+      const eased = easeOut(t);
+      const mixed = target.map((value, i) => {
+        const from = animFrom.current?.[i] ?? value;
+        return from + (value - from) * eased;
+      });
+      displayed.current = mixed;
+      draw(mixed);
+      if (t < 1) {
+        raf.current = requestAnimationFrame(tick);
+      } else {
+        interpolate.current = false;
+        displayed.current = target;
+      }
+    };
 
-    ctx.fillStyle = "#EEF4F5";
-    ctx.beginPath();
-    ctx.arc(cx, cy - 10, 3, 0, Math.PI * 2);
-    ctx.arc(cx, cy + 10, 3, 0, Math.PI * 2);
-    ctx.fill();
-  }, [steer, mode, noiseAngles, activeIds, reduced]);
+    if (raf.current) cancelAnimationFrame(raf.current);
+    raf.current = requestAnimationFrame(tick);
 
-  const onPointer = (event: PointerEvent<HTMLCanvasElement>) => {
+    const resize = new ResizeObserver(() => {
+      draw(displayed.current ?? targetPattern);
+    });
+    resize.observe(canvas);
+
+    return () => {
+      if (raf.current) cancelAnimationFrame(raf.current);
+      resize.disconnect();
+    };
+  }, [steer, mode, noiseAngles, activeIds, highlightId, reduced, fontsReady, targetPattern]);
+
+  const changeMode = (next: BeamMode) => {
+    if (next === mode) return;
+    animFrom.current = displayed.current ? [...displayed.current] : samplePattern(steer, mode, noiseAngles);
+    animStart.current = performance.now();
+    interpolate.current = !reduced;
+    setMode(next);
+  };
+
+  const angleFromPointer = (event: PointerEvent<HTMLCanvasElement>, canvas: HTMLCanvasElement): number => {
+    const rect = canvas.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    const y = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+    return wrapSigned(Math.atan2(x, -y));
+  };
+
+  const endPointer = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (pointerId.current !== event.pointerId) return;
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    canvas.setPointerCapture(event.pointerId);
+    if (canvas?.hasPointerCapture(event.pointerId)) {
+      canvas.releasePointerCapture(event.pointerId);
+    }
+    pointerId.current = null;
+    dragOrigin.current = null;
+    dragging.current = false;
+  };
+
+  const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (pointerId.current !== null) return;
+    pointerId.current = event.pointerId;
+    dragOrigin.current = { x: event.clientX, y: event.clientY };
+    dragging.current = false;
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (pointerId.current !== event.pointerId) return;
+    const canvas = canvasRef.current;
+    const origin = dragOrigin.current;
+    if (!canvas || !origin) return;
+    const dx = event.clientX - origin.x;
+    const dy = event.clientY - origin.y;
+    if (!dragging.current) {
+      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx) && event.pointerType === "touch") {
+        pointerId.current = null;
+        dragOrigin.current = null;
+        return;
+      }
+      dragging.current = true;
+      canvas.setPointerCapture(event.pointerId);
+    }
+    interpolate.current = false;
     setSteer(angleFromPointer(event, canvas));
   };
 
   const onKey = (event: KeyboardEvent<HTMLCanvasElement>) => {
     if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
       event.preventDefault();
+      interpolate.current = false;
       setSteer((value) => wrapSigned(value - Math.PI / 36));
     }
     if (event.key === "ArrowRight" || event.key === "ArrowUp") {
       event.preventDefault();
+      interpolate.current = false;
       setSteer((value) => wrapSigned(value + Math.PI / 36));
     }
   };
@@ -164,9 +291,11 @@ export function Beamformer() {
   return (
     <section className="section" id="beamformer">
       <div className="wrap">
-        <div className="section-head">
-          <p className="section-kicker">Cardioid beamformer</p>
-          <h2>Steer the 11 mm pair through a cafe of noise.</h2>
+        <div className="section-head section-head-split">
+          <div>
+            <p className="section-kicker">Cardioid beamformer</p>
+            <h2>Steer the 11 mm pair through a cafe of noise.</h2>
+          </div>
           <p className="muted">
             The wearable shell places two IM73A135 microphones 11.00 mm apart on the upper rear
             spine. The Rev A.3 shell is a sealed zero-rocker enclosure with a silicone seam
@@ -176,106 +305,149 @@ export function Beamformer() {
             rating is claimed.
           </p>
         </div>
-        <div className="mode-row" role="tablist" aria-label="Beamformer mode">
-          {MODES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={mode === item.id ? "seg-btn is-active" : "seg-btn"}
-              aria-selected={mode === item.id}
-              onClick={() => setMode(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <div className="beam-grid">
-          <div className="glass panel polar-wrap">
-            <canvas
-              ref={canvasRef}
-              className="polar-canvas"
-              width={SIZE}
-              height={SIZE}
-              tabIndex={0}
-              role="slider"
-              aria-label="Beamformer steering angle"
-              aria-valuemin={-180}
-              aria-valuemax={180}
-              aria-valuenow={degrees}
-              aria-valuetext={`${degrees} degrees, ${lookDb.toFixed(1)} dB on axis`}
-              onPointerDown={onPointer}
-              onPointerMove={(event) => {
-                if (event.buttons === 0) return;
-                onPointer(event);
-              }}
-              onKeyDown={onKey}
-            />
-            <label className="muted" htmlFor="steer-angle">
-              Steering angle
-            </label>
-            <input
-              id="steer-angle"
-              className="angle-slider"
-              type="range"
-              min={-180}
-              max={180}
-              value={degrees}
-              onChange={(event) => setSteer((Number(event.target.value) * Math.PI) / 180)}
-            />
-            <div className="noise-toggles">
-              {NOISE_SOURCES.map((source) => {
-                const on = activeIds.includes(source.id);
-                return (
-                  <button
-                    key={source.id}
-                    type="button"
-                    className={on ? "chip-btn is-active" : "chip-btn"}
-                    aria-pressed={on}
-                    onClick={() => toggleNoise(source.id)}
-                  >
-                    {source.label}
-                    <small>
-                      {source.angleDeg} deg, {source.levelDb} dB
-                    </small>
-                  </button>
-                );
-              })}
-            </div>
+        <div className="instrument panel">
+          <div className="seg mode-row" role="group" aria-label="Beamformer mode">
+            {MODES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={mode === item.id ? "seg-btn is-active" : "seg-btn"}
+                aria-pressed={mode === item.id}
+                onClick={() => changeMode(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
-          <div className="glass panel">
-            <p className="detail-title">Spatial response</p>
-            <p className="muted">
-              Speech is treated as on-axis with the look direction. SNR gain and rear attenuation
-              update with steering, mode, and the noise sources that are switched on. Adaptive GSC
-              on this page is a teaching sketch of extra nulls toward active noise, not a measured
-              canceller.
-            </p>
-            <dl className="readout readout-4">
-              <div>
-                <dt>Steer</dt>
-                <dd>{degrees} deg</dd>
+          <div className="beam-grid">
+            <div className="polar-wrap">
+              <canvas
+                ref={canvasRef}
+                className="polar-canvas"
+                tabIndex={0}
+                role="slider"
+                aria-label="Beamformer steering angle"
+                aria-valuemin={-180}
+                aria-valuemax={180}
+                aria-valuenow={degrees}
+                aria-valuetext={`${degrees} degrees, ${lookDb.toFixed(1)} dB on axis`}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={endPointer}
+                onPointerCancel={endPointer}
+                onLostPointerCapture={endPointer}
+                onKeyDown={onKey}
+              />
+              <div className="steer-row">
+                <label className="muted" htmlFor="steer-angle">
+                  Steering angle
+                </label>
+                <strong>{degrees} deg</strong>
               </div>
-              <div>
-                <dt>On axis</dt>
-                <dd>{lookDb.toFixed(1)} dB</dd>
+              <input
+                id="steer-angle"
+                className="angle-slider"
+                type="range"
+                min={-180}
+                max={180}
+                value={degrees}
+                onChange={(event) => {
+                  interpolate.current = false;
+                  setSteer((Number(event.target.value) * Math.PI) / 180);
+                }}
+              />
+              <p className="polar-hint">
+                Drag sideways on the plot, or use the slider. Vertical swipes still scroll the page.
+              </p>
+              <button className="btn btn-ghost" type="button" onClick={() => setSteer(0)}>
+                Reset to front
+              </button>
+            </div>
+            <div>
+              <p className="detail-title">Spatial response</p>
+              <p className="muted">
+                Speech is treated as on-axis with the look direction. SNR gain and rear attenuation
+                update with steering, mode, and the noise sources that are switched on. Adaptive GSC
+                on this page is a teaching sketch of extra nulls toward active noise, not a measured
+                canceller.
+              </p>
+              <dl className="readout readout-4">
+                <div>
+                  <dt>Steer</dt>
+                  <dd>{degrees} deg</dd>
+                </div>
+                <div className="is-principal">
+                  <dt>On axis</dt>
+                  <dd>{lookDb.toFixed(1)} dB</dd>
+                </div>
+                <div>
+                  <dt>SNR gain</dt>
+                  <dd>{snr === null ? "n/a" : `${snr.toFixed(1)} dB`}</dd>
+                </div>
+                <div>
+                  <dt>Rear atten.</dt>
+                  <dd>{rearDb.toFixed(1)} dB</dd>
+                </div>
+              </dl>
+              <div className="noise-count">
+                <span>
+                  {activeIds.length} of {NOISE_SOURCES.length} noise sources on
+                </span>
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  onClick={() =>
+                    setActiveIds(activeIds.length === 0 ? NOISE_SOURCES.map((source) => source.id) : [])
+                  }
+                >
+                  {activeIds.length === 0 ? "Restore all" : "Disable all"}
+                </button>
               </div>
-              <div>
-                <dt>SNR gain</dt>
-                <dd>{snr === null ? "n/a" : `${snr.toFixed(1)} dB`}</dd>
+              {activeIds.length === 0 ? (
+                <p className="muted">SNR gain is unavailable while every noise source is off.</p>
+              ) : null}
+              <div className="noise-toggles">
+                {NOISE_SOURCES.map((source) => {
+                  const on = activeIds.includes(source.id);
+                  return (
+                    <button
+                      key={source.id}
+                      type="button"
+                      className={on ? "chip-btn noise-btn is-active" : "chip-btn noise-btn"}
+                      aria-pressed={on}
+                      onClick={() => toggleNoise(source.id)}
+                      onMouseEnter={() => setHighlightId(source.id)}
+                      onMouseLeave={() => setHighlightId(null)}
+                      onFocus={() => setHighlightId(source.id)}
+                      onBlur={() => setHighlightId(null)}
+                    >
+                      <svg className="noise-check" viewBox="0 0 16 16" aria-hidden="true">
+                        <path
+                          d="M3.2 8.2 6.4 11.4 12.8 4.6"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                        />
+                      </svg>
+                      <span>
+                        {source.label}
+                        <small>
+                          {source.angleDeg} deg, {source.levelDb} dB
+                        </small>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-              <div>
-                <dt>Rear atten.</dt>
-                <dd>{rearDb.toFixed(1)} dB</dd>
-              </div>
-            </dl>
-            <Waveform
-              amplitude={Math.max(lookGain, 0.04)}
-              label={mode === "omni" ? "Omnidirectional path" : "Directional response"}
-            />
-            <p className="muted" style={{ marginBottom: 0 }}>
-              Keyboard: focus the plot and use the arrow keys. The slider covers -180 deg to +180
-              deg.
-            </p>
+              <Waveform
+                amplitude={Math.max(lookGain, 0.04)}
+                label={mode === "omni" ? "Omnidirectional path" : "Directional response"}
+              />
+              <p className="muted">
+                Keyboard: focus the plot and use the arrow keys. The slider covers -180 deg to +180
+                deg.
+              </p>
+            </div>
           </div>
         </div>
         <figure className="craft-strip">
@@ -286,10 +458,10 @@ export function Beamformer() {
               width={1152}
               height={864}
               loading="lazy"
+              decoding="async"
             />
           </div>
           <figcaption>
-            <p className="section-kicker">Shell and spine</p>
             <p className="detail-title">Frosted polycarbonate, titanium ridge, acoustic port.</p>
             <p className="muted">
               The wearable microphones sit 11.00 mm apart on the upper rear spine. This macro is a

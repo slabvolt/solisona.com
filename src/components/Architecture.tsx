@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useDetailFade } from "../hooks";
 
 const CHAIN = [
   {
@@ -79,15 +80,17 @@ const CHIPS = [
 export function Architecture() {
   const [stage, setStage] = useState<(typeof CHAIN)[number]["id"]>("beam");
   const [chip, setChip] = useState<(typeof CHIPS)[number]["id"]>("dsp");
-  const stageDetail = CHAIN.find((item) => item.id === stage) ?? CHAIN[0];
-  const chipDetail = CHIPS.find((item) => item.id === chip) ?? CHIPS[0];
+  const stageRef = useDetailFade<HTMLDivElement>(stage);
+  const chipRef = useDetailFade<HTMLDivElement>(chip);
 
   return (
     <section className="section" id="architecture">
       <div className="wrap">
-        <div className="section-head">
-          <p className="section-kicker">Dual-chip architecture</p>
-          <h2>One chip owns the sound. The other owns the radio.</h2>
+        <div className="section-head section-head-split">
+          <div>
+            <p className="section-kicker">Dual-chip architecture</p>
+            <h2>One chip owns the sound. The other owns the radio.</h2>
+          </div>
           <p className="muted">
             Stage 2 Rev A.3 puts an ADAU1787 and an nRF5340 on a 24.0 x 11.0 mm, 6-layer HDI board.
             ERC and DRC report 0 errors and 0 warnings. Routing is 81.6% complete (200/245), with
@@ -103,6 +106,7 @@ export function Architecture() {
               width={1152}
               height={864}
               loading="lazy"
+              decoding="async"
             />
           </div>
           <figcaption className="render-note">
@@ -110,14 +114,48 @@ export function Architecture() {
             real Rev A.3 board is 81.6% complete, with 45 connections still open.
           </figcaption>
         </figure>
-        <div className="arch-grid">
-          <div className="glass panel">
+        <ol className="chain">
+          {CHAIN.map((item, index) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                aria-pressed={item.id === stage}
+                aria-controls="stage-detail"
+                onClick={() => setStage(item.id)}
+              >
+                {item.title}
+                <small>
+                  {String(index + 1).padStart(2, "0")} · {item.meta}
+                </small>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="arch-detail">
+          <div className="glass panel" id="stage-detail" ref={stageRef}>
+            <p className="section-kicker">DSP signal chain</p>
+            <div className="detail-stack">
+              {CHAIN.map((item) => {
+                const active = item.id === stage;
+                return (
+                  <div key={item.id} aria-hidden={!active} inert={!active}>
+                    <p className="detail-title">{item.title}</p>
+                    <p className="muted">{item.body}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className="glass panel" id="chip-detail" ref={chipRef}>
+            <p className="section-kicker">Selected chip</p>
             <div className="chip-row">
               {CHIPS.map((item) => (
                 <button
                   key={item.id}
+                  type="button"
                   className="chip-btn"
                   aria-pressed={item.id === chip}
+                  aria-controls="chip-detail"
                   onClick={() => setChip(item.id)}
                 >
                   {item.title}
@@ -125,32 +163,25 @@ export function Architecture() {
                 </button>
               ))}
             </div>
-            <p className="section-kicker">DSP signal chain</p>
-            <ol className="chain">
-              {CHAIN.map((item) => (
-                <li key={item.id}>
-                  <button aria-pressed={item.id === stage} onClick={() => setStage(item.id)}>
-                    {item.title}
-                    <small>{item.meta}</small>
-                  </button>
-                </li>
-              ))}
-            </ol>
-            <p className="detail-title">{stageDetail.title}</p>
-            <p className="muted">{stageDetail.body}</p>
-          </div>
-          <div className="glass panel">
-            <p className="section-kicker">Selected chip</p>
-            <p className="detail-title">{chipDetail.title}</p>
-            <p className="muted">{chipDetail.body}</p>
-            <ul className="spec-list">
-              {chipDetail.specs.map(([label, value]) => (
-                <li key={label}>
-                  <strong>{label}</strong>
-                  <span>{value}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="detail-stack">
+              {CHIPS.map((item) => {
+                const active = item.id === chip;
+                return (
+                  <div key={item.id} aria-hidden={!active} inert={!active}>
+                    <p className="detail-title">{item.title}</p>
+                    <p className="muted">{item.body}</p>
+                    <ul className="spec-list">
+                      {item.specs.map(([label, value]) => (
+                        <li key={label}>
+                          <strong>{label}</strong>
+                          <span>{value}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

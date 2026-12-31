@@ -1,41 +1,56 @@
-import { useEffect, useRef } from "react";
-import { usePrefersReducedMotion } from "../hooks";
+import { useEffect, useRef, useState } from "react";
+import { useFontsReady, usePrefersReducedMotion } from "../hooks";
 
 type WaveformProps = {
   amplitude: number;
   label: string;
+  interactive?: boolean;
 };
 
-export function Waveform({ amplitude, label }: WaveformProps) {
+const SPEED = 1.58;
+
+export function Waveform({ amplitude, label, interactive = false }: WaveformProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const reduced = usePrefersReducedMotion();
+  const fontsReady = useFontsReady();
   const ampRef = useRef(amplitude);
+  const pausedRef = useRef(false);
+  const [paused, setPaused] = useState(false);
   ampRef.current = amplitude;
+  pausedRef.current = paused;
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const wrap = wrapRef.current;
+    if (!canvas || !wrap) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let frame = 0;
     let raf = 0;
-    const draw = () => {
+    let running = false;
+    let elapsed = 0;
+    let last = performance.now();
+    let visible = true;
+
+    const drawFrame = (time: number) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
-      if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
+      const nextW = Math.floor(width * dpr);
+      const nextH = Math.floor(height * dpr);
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
       const mid = height / 2;
       const amp = ampRef.current;
-      const t = reduced ? 0.8 : frame / 38;
+      const t = reduced || !interactive ? 0.8 : time;
 
-      const strokeWave = (phase: number, color: string, scale: number, glow: number) => {
+      const strokeWave = (phase: number, color: string, scale: number, lineWidth: number) => {
         ctx.beginPath();
         for (let x = 0; x <= width; x += 2) {
           const n = x / width;
@@ -48,36 +63,96 @@ export function Waveform({ amplitude, label }: WaveformProps) {
           else ctx.lineTo(x, y);
         }
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1.8;
-        ctx.shadowColor = "rgba(100, 227, 214, 0.55)";
-        ctx.shadowBlur = reduced ? 0 : glow;
+        ctx.lineWidth = lineWidth;
         ctx.stroke();
-        ctx.shadowBlur = 0;
       };
 
-      strokeWave(0, "rgba(100, 227, 214, 0.98)", 1, 12);
-      strokeWave(1.25, "rgba(79, 209, 197, 0.5)", 0.7, 8);
+      strokeWave(0, "rgba(100, 227, 214, 0.98)", 1, 1.5);
+      strokeWave(1.25, "rgba(79, 209, 197, 0.5)", 0.7, 1);
+    };
 
-      if (!reduced) {
-        frame += 1;
-        raf = requestAnimationFrame(draw);
+    const stop = () => {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
+    const tick = (now: number) => {
+      if (!running) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!pausedRef.current && !document.hidden && visible && !reduced) {
+        elapsed += dt * SPEED;
       }
+      drawFrame(elapsed);
+      raf = requestAnimationFrame(tick);
     };
 
-    draw();
-    const onResize = () => draw();
-    window.addEventListener("resize", onResize);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", onResize);
+    const start = () => {
+      if (running) return;
+      running = true;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
     };
-  }, [reduced]);
+
+    const redraw = () => {
+      drawFrame(interactive && !reduced ? elapsed : 0.8);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        visible = entries.some((entry) => entry.isIntersecting);
+        if (!interactive || reduced) {
+          redraw();
+          return;
+        }
+        if (visible && !document.hidden) start();
+        else stop();
+      },
+      { threshold: 0.05 },
+    );
+    observer.observe(wrap);
+
+    const resize = new ResizeObserver(() => {
+      redraw();
+    });
+    resize.observe(canvas);
+
+    const onVisibility = () => {
+      if (!interactive || reduced) {
+        redraw();
+        return;
+      }
+      if (document.hidden) stop();
+      else if (visible) start();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    redraw();
+    if (interactive && !reduced) start();
+
+    return () => {
+      stop();
+      observer.disconnect();
+      resize.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [interactive, reduced, fontsReady, amplitude]);
 
   return (
-    <div className="hero-wave">
+    <div className="hero-wave" ref={wrapRef}>
       <div className="wave-meta">
         <span>Sound wave</span>
         <span>{label}</span>
+        {interactive && !reduced ? (
+          <button
+            className="wave-pause"
+            type="button"
+            onClick={() => setPaused((value) => !value)}
+          >
+            {paused ? "Play" : "Pause"}
+          </button>
+        ) : null}
       </div>
       <canvas ref={canvasRef} className="wave-canvas" aria-hidden="true" />
     </div>
